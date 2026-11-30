@@ -884,4 +884,10 @@ test("a video pass suggests the matching middle and exports the photographer's c
   await expect(page.getByTestId("rephoto-shutter")).toBeEnabled()
   await shoot(page)
   await expect(page.getByRole("button", { name: "Retake" })).toBeVisible()
+  await page.getByRole("button", { name: "Take 1", exact: true }).click()
+  const original = page.waitForEvent("download")
+  await page.getByTestId("rephoto-save").click()
+  expect(
+    readFileSync((await (await original).path())!).equals(readFileSync(file!))
+  ).toBe(true)
 })

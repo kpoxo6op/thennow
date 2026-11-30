@@ -1578,6 +1578,14 @@ export function RephotoCamera({
           setPassError("")
         }}
         onUse={(canvas, time) => {
+          if (previous && lastPick === time) {
+            // Reopening the same moment keeps its original JPEG and retry key.
+            releaseCanvas(canvas)
+            reviewTake(previous.take)
+            setShot(previous)
+            setPrevious(null)
+            return
+          }
           setLastPick(time)
           report(
             "shot",
@@ -1632,12 +1640,10 @@ export function RephotoCamera({
         retakeLabel={choosingFrame ? "Choose another frame" : "Retake"}
         onRetake={() => {
           report("retake")
-          if (choosingFrame) {
-            releaseCanvas(shot.canvas)
-          } else {
-            const discarded = selected === shot ? previous : shot
-            if (discarded) releaseCanvas(discarded.canvas)
-            setPrevious(selected)
+          const discarded = selected === shot ? previous : shot
+          if (discarded) releaseCanvas(discarded.canvas)
+          setPrevious(selected)
+          if (!choosingFrame) {
             setPass(null)
             setStatus("starting")
           }
@@ -1847,7 +1853,7 @@ export function RephotoCamera({
         {previous && !recording && (
           <button
             type="button"
-            className="absolute left-[max(3.75rem,env(safe-area-inset-left))] top-[max(.75rem,env(safe-area-inset-top))] min-h-11 rounded-full bg-black/75 px-3 text-sm"
+            className="absolute left-[calc(max(.75rem,env(safe-area-inset-left))+3rem)] top-[max(.75rem,env(safe-area-inset-top))] min-h-11 rounded-full bg-black/75 px-3 text-sm"
             onClick={() => {
               attempt.current++
               stop()
