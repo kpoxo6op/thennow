@@ -31,11 +31,13 @@ import {
 } from "@/lib/rephoto/line-feedback"
 import { grayOf, loadImage } from "@/lib/rephoto/pixels"
 import { referenceLines } from "@/lib/rephoto/reference-lines"
-import { newKey, sendPhoto } from "@/lib/rephoto/submit"
+import { sendPhoto } from "@/lib/rephoto/submit"
 import { diagnostic, report, submissionTag } from "@/lib/rephoto/telemetry"
 import { ReferenceTrace } from "@/components/rephoto/reference-trace"
 
 export type Shot = {
+  key: string
+  take: { run: number; capture: number }
   // The real photograph, at the camera's full resolution.
   canvas: HTMLCanvasElement
   // The exact rectangle composed in the viewfinder.
@@ -52,6 +54,8 @@ interface Props {
   slug: string
   thenSrc: string
   shot: Shot
+  otherTake?: number
+  onSwitch: () => void
   retakeLabel?: string
   onRetake: () => void
 }
@@ -68,6 +72,25 @@ type Sending =
   | "busy"
   | "limited"
   | "refused"
+
+type ReviewScore = {
+  value: number | null
+  check: LineCheck
+  possible: number[]
+}
+// Only held takes keep their review and exact outgoing JPEG alive. Revisiting
+// a finished take can display it immediately, including after a lost reply.
+const reviews = new WeakMap<
+  Shot,
+  {
+    phase: Phase
+    score: ReviewScore | null
+    note: string
+    file: File | null
+    kept: boolean
+    sending: Sending
+  }
+>()
 
 const NOT_SENT: Record<string, string> = {
   offline: "Not sent. Check your signal.",
@@ -143,22 +166,25 @@ export function RephotoReview({
   slug,
   thenSrc,
   shot,
+  otherTake,
+  onSwitch,
   retakeLabel = "Retake",
   onRetake,
 }: Props) {
+  const [restored] = useState(() => reviews.get(shot))
   const trace = referenceLines(slug, thenSrc)
   const aspect = shot.aspect
   const stageRef = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const crop = shot.crop
-  const [phase, setPhase] = useState<Phase>("aligning")
+  const [phase, setPhase] = useState<Phase>(restored?.phase ?? "aligning")
   // How well the reference lines sit on their edges in this shot, line by line.
-  const [score, setScore] = useState<{
-    value: number | null
-    check: LineCheck
-    possible: number[]
-  } | null>(null)
-  const [settled, setSettled] = useState(false)
+  const [score, setScore] = useState<ReviewScore | null>(
+    restored?.score ?? null
+  )
+  const [settled, setSettled] = useState(
+    restored != null && restored.phase !== "aligning"
+  )
   // The wipe from the old photograph to the new one, played once when the shot is placed.
   const [sweeping, setSweeping] = useState(false)
   // A hold that cut the wipe short shows the old photograph at once, without fading in.
@@ -170,18 +196,21 @@ export function RephotoReview({
   const press = useRef<{ id: number; x: number; dragging: boolean } | null>(
     null
   )
-  const [note, setNote] = useState("")
-  const [file, setFile] = useState<File | null>(null)
+  const [note, setNote] = useState(restored?.note ?? "")
+  const [file, setFile] = useState<File | null>(restored?.file ?? null)
   const [renders, setRenders] = useState(0)
   const [renderFailed, setRenderFailed] = useState(false)
-  const [sending, setSending] = useState<Sending>("idle")
+  const [sending, setSending] = useState<Sending>(restored?.sending ?? "idle")
   const [saveNote, setSaveNote] = useState("")
-  const [kept, setKept] = useState(false)
+  const [kept, setKept] = useState(restored?.kept ?? false)
   // The name already given on this phone, if any. Asking also gives the phone its cookie, so the
   // photo goes out already linked to it.
   const [credit, setCredit] = useState<string | null>(null)
-  // One key per framed file: sending it again, after a lost answer, keeps a single copy.
-  const keyRef = useRef("")
+  const leaveReview = (leave: () => void) => {
+    if (sendingRef.current) return
+    reviews.set(shot, { phase, score, note, file, kept, sending })
+    leave()
+  }
   // Keeping a copy means the phone's photos. An iPhone puts a file there only through its share
   // sheet (Save Image); Android's share sheet offers people, not a save, so there it downloads.
   const canShare =
@@ -221,6 +250,7 @@ export function RephotoReview({
   }, [])
 
   useEffect(() => {
+    if (restored && restored.phase !== "aligning") return
     const controller = new AbortController()
     const photo = { width: shot.canvas.width, height: shot.canvas.height }
     const began = performance.now()
@@ -363,10 +393,11 @@ export function RephotoReview({
     return () => {
       controller.abort()
     }
-  }, [shot, thenSrc, trace])
+  }, [shot, thenSrc, trace, restored])
 
   useEffect(() => {
-    if (phase === "aligning") return
+    if (phase === "aligning" || (restored && restored.phase !== "aligning"))
+      return
     // Without motion, or for a view that doesn't match, the old photograph simply fades.
     const still =
       phase === "unmatched" ||
@@ -386,7 +417,7 @@ export function RephotoReview({
       clearTimeout(timer)
       clearTimeout(end)
     }
-  }, [phase])
+  }, [phase, restored])
 
   // Holding the photo to compare takes over from the wipe.
   const hold = () => {
@@ -403,13 +434,13 @@ export function RephotoReview({
   // The file is ready before the tap, so sharing runs straight from it (Safari requires that).
   // It's made from the framing at hand at once, and again when the matcher refines it.
   useEffect(() => {
+    if (restored?.file) return
     let current = true
     encode(shot.canvas, crop, aspect)
       .then((blob) => {
         if (!current) return
         if (!blob) return setRenderFailed(true)
         setRenderFailed(false)
-        keyRef.current = newKey()
         setFile(
           new File([blob], `${slug}-now-${stamp(shot.takenAt)}.jpg`, {
             type: "image/jpeg",
@@ -421,7 +452,7 @@ export function RephotoReview({
       current = false
       setFile(null)
     }
-  }, [crop, aspect, shot, slug, renders])
+  }, [crop, aspect, shot, slug, renders, restored])
 
   // Leaving the site while a photo is on its way would lose it; the browser asks first.
   useEffect(() => {
@@ -451,7 +482,7 @@ export function RephotoReview({
     const began = performance.now()
     // The cookie comes first, so a first photo is sent and filed under the cookie the phone keeps.
     await askMe()
-    const key = keyRef.current
+    const key = shot.key
     const result = await sendPhoto(file, {
       slug,
       key,
@@ -720,6 +751,7 @@ export function RephotoReview({
               !sweeping && (
                 <ReferenceTrace
                   guide={trace}
+                  showTargets
                   possible={score?.possible}
                   shifts={score?.check.lines.flatMap((line) =>
                     line.state === "off" && line.shift
@@ -769,6 +801,30 @@ export function RephotoReview({
             <div className="text-xs text-white/75">Guide score</div>
           </div>
         )}
+        {otherTake != null && (
+          <div
+            role="group"
+            aria-label="Choose take"
+            className="absolute left-1/2 top-[max(.75rem,env(safe-area-inset-top))] flex -translate-x-1/2 rounded-full bg-black/80 p-0.5"
+          >
+            {[shot.take.capture, otherTake]
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={n === shot.take.capture}
+                  disabled={busy}
+                  onClick={() => {
+                    if (n !== shot.take.capture) leaveReview(onSwitch)
+                  }}
+                  className="min-h-11 whitespace-nowrap rounded-full px-3 text-sm aria-pressed:bg-white aria-pressed:text-black disabled:opacity-50"
+                >
+                  Take {n}
+                </button>
+              ))}
+          </div>
+        )}
         {status && (
           <p
             data-testid="rephoto-note"
@@ -794,7 +850,7 @@ export function RephotoReview({
           <button
             type="button"
             data-testid="rephoto-retake"
-            onClick={onRetake}
+            onClick={() => leaveReview(onRetake)}
             disabled={busy}
             className="min-h-11 px-4 text-base text-white/85 disabled:opacity-40"
           >
@@ -806,7 +862,7 @@ export function RephotoReview({
             <button
               type="button"
               data-testid="rephoto-again"
-              onClick={onRetake}
+              onClick={() => leaveReview(onRetake)}
               className="inline-flex min-h-12 min-w-40 items-center justify-center rounded-md bg-white px-6 text-lg font-medium text-black"
             >
               {retakeLabel}

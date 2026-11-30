@@ -163,6 +163,17 @@ try {
   if (!has(state, "Close camera") || has(state, "Retake"))
     throw new Error("Retake did not restore the camera.")
   record.checks.push("retake restores enabled camera")
+  await call("tap", { desc: "Take photo" })
+  await waitFor("Take 1", "second-review")
+  await call("tap", { text: "Take 1" })
+  await waitFor("Take 2", "first-selected")
+  await call("tap", { text: "Retake" })
+  await waitFor("Review take 1", "kept-first-take", (view) =>
+    has(view, "Take photo")
+  )
+  record.checks.push(
+    "selecting the earlier take keeps it through another retake"
+  )
   await call("tap", { desc: "Close camera" })
   state = await waitFor(values.title, "closed")
   if (has(state, "Take photo") || has(state, "Retake"))

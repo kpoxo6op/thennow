@@ -56,6 +56,25 @@ export function focusLine(check: LineCheck, guide: ReferenceLines) {
   )
 }
 
+// Keep the same two physical features in view as confidence comes and goes.
+export function landmarkPairHint(
+  check: LineCheck | undefined,
+  guide: ReferenceLines,
+  aspect: number
+) {
+  if (!guide.foreground || !guide.background) return null
+  return [guide.foreground, guide.background]
+    .map((name) => {
+      const line = check?.lines.find(
+        (l) => guide.features[l.index].name === name
+      )
+      if (line?.state === "on") return name + " ✓"
+      if (line?.state === "off") return lineInstruction(guide, aspect, line)
+      return name
+    })
+    .join(" · ")
+}
+
 // Screen-space motion describes the visible gap without guessing whether to
 // turn the phone, change height, or walk to a different spot.
 export function lineInstruction(
