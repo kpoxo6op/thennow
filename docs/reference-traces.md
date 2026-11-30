@@ -120,6 +120,8 @@ remain unchecked under the [manual-photo baseline](alignment-quality.md). The ph
 the shutter and zoom. Only a crop and uniform scaling enter the JPEG.
 Places without editorial traces retain their existing split-view matcher.
 
+At Mayfair Place the camera keeps the slide lip and right blue lamp shaft named together. At Gower Point it uses the near stone rim and distant island ridge. A ring marks each measured edge and fades when its evidence disappears. The white archive outlines remain available for aiming. Retake keeps the selected full-resolution still in camera memory. After the next shutter press, tap a take to review, save or send it. Another retake keeps the selected one. Closing the camera releases the takes.
+
 The first evaluation rejects the morning Bradley shot despite 403 coarse inliers;
 identity/perturbation controls pass, and unrelated/blank controls refuse. These
 controls do not establish real photographic precision or Pixel latency. The

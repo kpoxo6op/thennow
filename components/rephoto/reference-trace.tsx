@@ -15,8 +15,10 @@ export function ReferenceTrace({
   near = [],
   possible = [],
   shifts = [],
+  showTargets = false,
 }: {
   guide: ReferenceLines
+  showTargets?: boolean
   highlighted?: number | null
   // Lines found sitting on their edge in the live picture.
   confirmed?: number[]
@@ -166,6 +168,61 @@ export function ReferenceTrace({
           vectorEffect="non-scaling-stroke"
         />
       ))}
+      {showTargets &&
+        guide.background &&
+        guide.features.map((feature, index) => {
+          if (
+            feature.name !== guide.background &&
+            feature.name !== guide.foreground
+          )
+            return null
+          const on = confirmed.includes(index)
+          const measured = on || off.includes(index)
+          const shift = shifts.find((s) => s.index === index)
+          // Put the target on the middle segment of the traced edge. Its location
+          // stays fixed; the dashed measured edge moves as the photographer aims.
+          const middle = Math.floor(feature.points.length / 2)
+          const a = feature.points[Math.max(0, middle - 1)]
+          const b = feature.points[middle]
+          const x = (a[0] + b[0]) * 500,
+            y = (a[1] + b[1]) * 500
+          return (
+            <g
+              key={feature.name}
+              aria-label={feature.name + " target"}
+              className="transition-opacity duration-200 motion-reduce:transition-none"
+              opacity={measured ? 1 : 0}
+            >
+              {shift && !on && (
+                <line
+                  x1={x}
+                  y1={y}
+                  x2={x + shift.dx * 1000}
+                  y2={y + shift.dy * 1000}
+                  stroke="#fbbf24"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+              <circle
+                cx={x}
+                cy={y}
+                r="10"
+                stroke="black"
+                strokeWidth="4"
+                vectorEffect="non-scaling-stroke"
+              />
+              <circle
+                cx={x}
+                cy={y}
+                r="10"
+                stroke={on ? "#a3e635" : "#fbbf24"}
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          )
+        })}
     </svg>
   )
 }

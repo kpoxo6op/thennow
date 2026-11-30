@@ -540,12 +540,14 @@ test.describe("simulated camera application and API boundaries", () => {
     expect(order).toEqual(["cookie", "photo"])
   })
 
-  test("a photo that fails to send can be kept and sent again, as one photo", async ({
+  test("a failed send can be retried with the original JPEG after comparing two takes", async ({
     page,
   }) => {
     const keys: string[] = []
+    const uploads: Buffer[] = []
     let online = false
     await page.route("**/api/submit?**", async (route) => {
+      uploads.push(route.request().postDataBuffer()!)
       keys.push(new URL(route.request().url()).searchParams.get("key")!)
       if (online) await route.fulfill({ json: { ok: true } })
       else await route.abort("internetdisconnected")
@@ -567,11 +569,27 @@ test.describe("simulated camera application and API boundaries", () => {
       /^mission-house-now-\d{4}-\d{2}-\d{2}\.jpg$/
     )
 
+    // Only this journey can distinguish retrying the kept file from accidentally
+    // sending the latest shutter frame or giving the older photo a second key.
+    const firstCrop = await readCrop(page)
+    await page.getByTestId("rephoto-retake").click()
+    await page.getByRole("button", { name: "Zoom in" }).click()
+    await shoot(page)
+    const secondCrop = await readCrop(page)
+    expect(secondCrop.width).toBeLessThan(firstCrop.width)
+    const take = (n: number) =>
+      page.getByRole("button", { name: "Take " + n, exact: true })
+    await take(1).click()
+    expect(await readCrop(page)).toEqual(firstCrop)
+    await take(2).click()
+    expect(await readCrop(page)).toEqual(secondCrop)
+    await take(1).click()
     online = true
     await send.click()
     await expect(page.getByTestId("rephoto-sent")).toBeVisible()
     expect(keys).toHaveLength(2)
     expect(keys[1]).toBe(keys[0])
+    expect(uploads[1].equals(uploads[0])).toBe(true)
     // A copy can still be kept after sending.
     const keptPromise = page.waitForEvent("download")
     await page.getByTestId("rephoto-save").click()

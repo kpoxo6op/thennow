@@ -815,8 +815,19 @@ test("landmarks react to a moved foreground and clear on an empty frame without 
   await expect(
     trace.locator('g[aria-label="Right blue lamp shaft"]')
   ).toHaveAttribute("data-state", "off")
+  // A real gap must mark the distant target while the near outline remains
+  // visible. Losing the lamp must clear that target independently of the text.
+  const lampTarget = trace.getByLabel("Right blue lamp shaft target", {
+    exact: true,
+  })
+  await expect(lampTarget).toHaveCSS("opacity", "1")
+  await expect(slide).toBeVisible()
   await expect(trace.locator('[data-state="on"]')).toHaveCount(0)
   await show("blank")
+  await expect(lampTarget).toHaveCSS("opacity", "0")
+  await expect(page.getByTestId("landmark-feedback")).toContainText(
+    "Right blue lamp shaft"
+  )
   await expect(
     trace.locator('[data-state="on"],[data-state="off"]')
   ).toHaveCount(0)

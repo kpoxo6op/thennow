@@ -79,6 +79,17 @@ export function beginCameraRun(run: number) {
     session.capture = 0
   }
 }
+export function currentTake() {
+  return { run: session?.run ?? 0, capture: session?.capture ?? 0 }
+}
+
+export function reviewTake(take: { run: number; capture: number }) {
+  if (session) {
+    session.run = take.run
+    session.capture = take.capture
+  }
+}
+
 export function diagnostic(
   event: string,
   details: Record<string, TelemetryValue> = {}

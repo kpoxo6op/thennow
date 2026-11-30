@@ -45,7 +45,11 @@ import {
   type CueKind,
   type StepErrors,
 } from "@/lib/rephoto/cue"
-import { focusLine, lineInstruction } from "@/lib/rephoto/line-feedback"
+import {
+  focusLine,
+  landmarkPairHint,
+  lineInstruction,
+} from "@/lib/rephoto/line-feedback"
 import {
   canMatchLocally,
   localMatcherReady,
@@ -58,12 +62,15 @@ import {
   referenceLines,
   TRACE_OVERLAY_OPACITY,
 } from "@/lib/rephoto/reference-lines"
+import { newKey } from "@/lib/rephoto/submit"
 import {
   beginCameraRun,
   browserName,
+  currentTake,
   diagnostic,
   flushTelemetry,
   report,
+  reviewTake,
   startCameraSession,
 } from "@/lib/rephoto/telemetry"
 import { screenAngle, tiltFromGravity } from "@/lib/rephoto/tilt"
@@ -337,6 +344,8 @@ export function RephotoCamera({
   const [stage, setStage] = useState({ width: 0, height: 0 })
   const [videoSize, setVideoSize] = useState({ width: 0, height: 0 })
   const [shot, setShot] = useState<Shot | null>(null)
+  const [previous, setPrevious] = useState<Shot | null>(null)
+  const [showPrevious, setShowPrevious] = useState(false)
   const [pass, setPass] = useState<VideoPass | null>(null)
   const [lastPick, setLastPick] = useState<number | null>(null)
   const [recording, setRecording] = useState(false)
@@ -354,10 +363,10 @@ export function RephotoCamera({
     )
     return () => clearInterval(tick)
   }, [recording])
-  const shotRef = useRef<Shot | null>(null)
+  const heldShots = useRef<(Shot | null)[]>([])
   useEffect(() => {
-    shotRef.current = shot
-  }, [shot])
+    heldShots.current = [shot, previous]
+  }, [shot, previous])
   // The camera's picture stopped for a moment (a notification, Control Center).
   const [interrupted, setInterrupted] = useState(false)
   const [debugText, setDebugText] = useState("")
@@ -586,7 +595,7 @@ export function RephotoCamera({
       diagnostic("session end", { reason: "unmount" })
       flushTelemetry()
       releaseScreen()
-      if (shotRef.current) releaseCanvas(shotRef.current.canvas)
+      for (const take of heldShots.current) if (take) releaseCanvas(take.canvas)
     }
   }, [trace, thenSrc])
 
@@ -1546,6 +1555,8 @@ export function RephotoCamera({
     attempt.current++
     stop()
     setShot({
+      key: newKey(),
+      take: currentTake(),
       canvas,
       crop,
       aspect,
@@ -1583,6 +1594,8 @@ export function RephotoCamera({
             { framing: "traced", how: "video" }
           )
           setShot({
+            key: newKey(),
+            take: currentTake(),
             canvas,
             crop: {
               cx: canvas.width / 2,
@@ -1599,20 +1612,38 @@ export function RephotoCamera({
       />
     )
   if (shot) {
+    const selected = showPrevious && previous ? previous : shot
+    const choosingFrame = !!pass && selected === shot
     return (
       <RephotoReview
         name={name}
         slug={slug}
         thenSrc={thenSrc}
-        shot={shot}
-        retakeLabel={pass ? "Choose another frame" : "Retake"}
+        key={selected.key}
+        shot={selected}
+        otherTake={
+          previous ? (showPrevious ? shot : previous).take.capture : undefined
+        }
+        onSwitch={() => {
+          if (!previous) return
+          reviewTake((showPrevious ? shot : previous).take)
+          setShowPrevious(!showPrevious)
+        }}
+        retakeLabel={choosingFrame ? "Choose another frame" : "Retake"}
         onRetake={() => {
-          // iPhone frees canvas memory late; hand it back now.
-          releaseCanvas(shot.canvas)
           report("retake")
+          if (choosingFrame) {
+            releaseCanvas(shot.canvas)
+          } else {
+            const discarded = selected === shot ? previous : shot
+            if (discarded) releaseCanvas(discarded.canvas)
+            setPrevious(selected)
+            setPass(null)
+            setStatus("starting")
+          }
+          setShowPrevious(false)
           capturing.current = false
           setCaptureBusy(false)
-          if (!pass) setStatus("starting")
           setShot(null)
         }}
       />
@@ -1706,6 +1737,9 @@ export function RephotoCamera({
                   <div className="absolute inset-0 border border-white/35" />
                   <ReferenceTrace
                     guide={trace}
+                    showTargets={
+                      !showArchive && !interrupted && status === "live"
+                    }
                     confirmed={confirmed}
                     off={off}
                     near={near}
@@ -1782,20 +1816,21 @@ export function RephotoCamera({
               className="pointer-events-none absolute inset-x-3 bottom-[max(.5rem,env(safe-area-inset-bottom))] flex justify-center"
             >
               <span className="max-w-full rounded-lg bg-black/80 px-3 py-1.5 text-center text-sm leading-tight text-white">
-                {focus
-                  ? (foreground != null && foreground !== focus.index
-                      ? trace.features[foreground].name + " ✓ · "
-                      : "") + lineInstruction(trace, aspect, focus)
-                  : confirmed.length
-                    ? trace.features[confirmed[0]].name +
-                      " ✓ · " +
-                      confirmed.length +
-                      " of " +
-                      trace.features.length +
-                      " edges overlap"
-                    : lines?.possible.length
-                      ? "Compare the dotted edges with the archive"
-                      : lineInstruction(trace, aspect)}
+                {landmarkPairHint(lines?.check, trace, aspect) ??
+                  (focus
+                    ? (foreground != null && foreground !== focus.index
+                        ? trace.features[foreground].name + " ✓ · "
+                        : "") + lineInstruction(trace, aspect, focus)
+                    : confirmed.length
+                      ? trace.features[confirmed[0]].name +
+                        " ✓ · " +
+                        confirmed.length +
+                        " of " +
+                        trace.features.length +
+                        " edges overlap"
+                      : lines?.possible.length
+                        ? "Compare the dotted edges with the archive"
+                        : lineInstruction(trace, aspect))}
               </span>
             </div>
           )}
@@ -1809,6 +1844,21 @@ export function RephotoCamera({
             {showArchive ? "Live camera" : "Old photo"}
           </button>
         </>
+        {previous && !recording && (
+          <button
+            type="button"
+            className="absolute left-[max(3.75rem,env(safe-area-inset-left))] top-[max(.75rem,env(safe-area-inset-top))] min-h-11 rounded-full bg-black/75 px-3 text-sm"
+            onClick={() => {
+              attempt.current++
+              stop()
+              reviewTake(previous.take)
+              setShot(previous)
+              setPrevious(null)
+            }}
+          >
+            Review take {previous.take.capture}
+          </button>
+        )}
         {debugText && (
           <pre className="pointer-events-none absolute inset-x-2 top-16 whitespace-pre-wrap break-all text-[10px] text-lime-300">
             {debugText}

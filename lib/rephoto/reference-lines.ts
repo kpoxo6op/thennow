@@ -9,6 +9,7 @@ export type ReferenceLines = {
   // Visible archive composition, including edges obscured or rebuilt today.
   // These paths are drawn only. The matcher receives evidence from features.
   framing?: { name: string; points: [number, number][] }[]
+  background?: string
   foreground?: string
   features: {
     name: string
@@ -1065,6 +1066,7 @@ const guides: Record<string, ReferenceLines> = {
     image:
       "/posts/0008-st-heliers-beach-gower-point/then-st-heliers-beach-gower-point.jpg",
     foreground: "Curved stone rim below the palm",
+    background: "Right island ridge",
     framing: [
       {
         name: "Horizon from last island to right border",
@@ -1963,6 +1965,7 @@ const guides: Record<string, ReferenceLines> = {
   "mayfair-place": {
     image: "/posts/0013-mayfair-place/then-mayfair-place.jpg",
     foreground: "Slide lip",
+    background: "Right blue lamp shaft",
     framing: [
       {
         name: "Beam across the square passage",
