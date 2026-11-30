@@ -352,7 +352,8 @@ export function RephotoCamera({
   const [remaining, setRemaining] = useState(PASS_SECONDS)
   const [passError, setPassError] = useState("")
   const recorder = useRef<ReturnType<typeof recordPass> | null>(null)
-  const reviewing = !!shot || !!pass
+  const [screen, setScreen] = useState<"camera" | "picker" | "review">("camera")
+  const reviewing = screen !== "camera"
   useEffect(() => {
     if (!recording) return
     const end = performance.now() + PASS_SECONDS * 1000
@@ -1494,6 +1495,7 @@ export function RephotoCamera({
         }
         setLastPick(null)
         setPass(result)
+        setScreen("picker")
         attempt.current++
         stop()
       })
@@ -1502,6 +1504,16 @@ export function RephotoCamera({
       setRecording(false)
       setPassError("Video unavailable. You can still take a photo.")
     }
+  }
+
+  // Navigation never discards a take. Evict the older one only when the
+  // photographer actually captures a replacement or picks a different frame.
+  const addTake = (next: Shot) => {
+    if (previous) releaseCanvas(previous.canvas)
+    setPrevious(shot)
+    setShot(next)
+    setShowPrevious(false)
+    setScreen("review")
   }
 
   const capture = async () => {
@@ -1554,7 +1566,7 @@ export function RephotoCamera({
     )
     attempt.current++
     stop()
-    setShot({
+    addTake({
       key: newKey(),
       take: currentTake(),
       canvas,
@@ -1566,7 +1578,7 @@ export function RephotoCamera({
     })
   }
 
-  if (pass && !shot)
+  if (screen === "picker" && pass)
     return (
       <VideoPassPicker
         pass={pass}
@@ -1575,15 +1587,15 @@ export function RephotoCamera({
         onBack={() => {
           setStatus("starting")
           setPass(null)
+          setScreen("camera")
           setPassError("")
         }}
         onUse={(canvas, time) => {
-          if (previous && lastPick === time) {
+          if (shot && lastPick === time) {
             // Reopening the same moment keeps its original JPEG and retry key.
             releaseCanvas(canvas)
-            reviewTake(previous.take)
-            setShot(previous)
-            setPrevious(null)
+            reviewTake(shot.take)
+            setScreen("review")
             return
           }
           setLastPick(time)
@@ -1601,7 +1613,7 @@ export function RephotoCamera({
             },
             { framing: "traced", how: "video" }
           )
-          setShot({
+          const frame = {
             key: newKey(),
             take: currentTake(),
             canvas,
@@ -1615,11 +1627,19 @@ export function RephotoCamera({
             locked: false,
             archive: archiveRef.current,
             takenAt: new Date(pass.started + time * 1000),
-          })
+          }
+          if (shot && lastPick !== null) {
+            // Editing a frame in this pass keeps the other take intact.
+            releaseCanvas(shot.canvas)
+            setShot(frame)
+            setScreen("review")
+          } else {
+            addTake(frame)
+          }
         }}
       />
     )
-  if (shot) {
+  if (screen === "review" && shot) {
     const selected = showPrevious && previous ? previous : shot
     const choosingFrame = !!pass && selected === shot
     return (
@@ -1640,17 +1660,21 @@ export function RephotoCamera({
         retakeLabel={choosingFrame ? "Choose another frame" : "Retake"}
         onRetake={() => {
           report("retake")
-          const discarded = selected === shot ? previous : shot
-          if (discarded) releaseCanvas(discarded.canvas)
-          setPrevious(selected)
-          if (!choosingFrame) {
+          if (choosingFrame) {
+            setScreen("picker")
+          } else {
+            // The next new take will be compared with the current selection.
+            if (selected !== shot) {
+              setPrevious(shot)
+              setShot(selected)
+            }
             setPass(null)
             setStatus("starting")
+            setScreen("camera")
           }
           setShowPrevious(false)
           capturing.current = false
           setCaptureBusy(false)
-          setShot(null)
         }}
       />
     )
@@ -1850,19 +1874,18 @@ export function RephotoCamera({
             {showArchive ? "Live camera" : "Old photo"}
           </button>
         </>
-        {previous && !recording && (
+        {shot && !recording && (
           <button
             type="button"
             className="absolute left-[calc(max(.75rem,env(safe-area-inset-left))+3rem)] top-[max(.75rem,env(safe-area-inset-top))] min-h-11 rounded-full bg-black/75 px-3 text-sm"
             onClick={() => {
               attempt.current++
               stop()
-              reviewTake(previous.take)
-              setShot(previous)
-              setPrevious(null)
+              reviewTake(shot.take)
+              setScreen("review")
             }}
           >
-            Review take {previous.take.capture}
+            Review take {shot.take.capture}
           </button>
         )}
         {debugText && (

@@ -843,6 +843,11 @@ test("a video pass suggests the matching middle and exports the photographer's c
     })
   }, archive("mission-house").b_imageUrl)
   await openCamera(page, "mission-house")
+  await shoot(page)
+  const firstDownload = page.waitForEvent("download")
+  await page.getByTestId("rephoto-save").click()
+  const firstFile = await (await firstDownload).path()
+  await page.getByRole("button", { name: "Retake", exact: true }).click()
   await page.getByRole("button", { name: "Record video pass" }).click()
   const segment = async (scene: string) => {
     const at = await page.evaluate((scene) => {
@@ -882,9 +887,20 @@ test("a video pass suggests the matching middle and exports the photographer's c
   await expect(picker).toBeVisible()
   await picker.getByRole("button", { name: "Back to camera" }).click()
   await expect(page.getByTestId("rephoto-shutter")).toBeEnabled()
+  await page.getByRole("button", { name: "Review take 2" }).click()
+  await page.getByRole("button", { name: "Take 1", exact: true }).click()
+  const keptStill = page.waitForEvent("download")
+  await page.getByTestId("rephoto-save").click()
+  expect(
+    readFileSync((await (await keptStill).path())!).equals(
+      readFileSync(firstFile!)
+    )
+  ).toBe(true)
+  await page.getByRole("button", { name: "Take 2", exact: true }).click()
+  await page.getByRole("button", { name: "Retake", exact: true }).click()
   await shoot(page)
   await expect(page.getByRole("button", { name: "Retake" })).toBeVisible()
-  await page.getByRole("button", { name: "Take 1", exact: true }).click()
+  await page.getByRole("button", { name: "Take 2", exact: true }).click()
   const original = page.waitForEvent("download")
   await page.getByTestId("rephoto-save").click()
   expect(
