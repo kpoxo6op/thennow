@@ -2710,6 +2710,18 @@ const guides: Record<string, PlaceGuide> = {
         ],
       },
       {
+        // First of the three narrow windows on the right wing. Its head and
+        // jamb give a local cross-check when visible beside the modern tree.
+        name: "Left sash of the three narrow windows",
+        points: [
+          [0.731, 0.399],
+          [0.748, 0.397],
+          [0.748, 0.518],
+          [0.731, 0.521],
+          [0.731, 0.399],
+        ],
+      },
+      {
         name: "Right edge window frame",
         region: "facade",
         points: [
