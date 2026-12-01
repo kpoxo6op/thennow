@@ -1585,6 +1585,7 @@ export function RephotoCamera({
       <VideoPassSelection
         pass={pass}
         archive={pass.archive}
+        thenSrc={thenSrc}
         guide={trace}
         onBack={() => {
           setStatus("starting")

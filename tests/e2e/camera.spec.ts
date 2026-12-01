@@ -799,6 +799,15 @@ test("a video pass automatically reviews the matching frame and preserves both t
   test.setTimeout(60_000)
   await onPhoneMatcher(page)
   await page.addInitScript((src) => {
+    // Exercise a device without module workers: the sharp checkerboard wins
+    // detail ranking, so only the archive matcher can select the correct still.
+    Object.defineProperty(window, "Worker", {
+      value: class {
+        constructor() {
+          throw new Error("Module workers unavailable")
+        }
+      },
+    })
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
       value: async () => {
         const img = new Image()

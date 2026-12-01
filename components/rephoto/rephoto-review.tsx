@@ -270,7 +270,11 @@ export function RephotoReview({
         // Measure the captured composition, preserving the photographer’s frame.
         const placed = shot.crop
         try {
-          const image = await loadImage(thenSrc)
+          const image = await loadImage(
+            thenSrc,
+            controller.signal,
+            shot.videoModelMatched === undefined ? undefined : 3000
+          )
           controller.signal.throwIfAborted()
           const archive = shot.archive ?? prepareArchive(image)
           // A video frame has already been evaluated locally. Opening its

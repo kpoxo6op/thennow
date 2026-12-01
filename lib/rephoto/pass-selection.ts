@@ -1,9 +1,10 @@
-import { align, type Archive } from "./align"
+import { align, prepareArchive, type Archive } from "./align"
 import { releaseCanvas } from "./crop"
 import type { Gray, LineCheck } from "./line-check"
 import { corroborated } from "./line-feedback"
 import { localMatcherReady } from "./local-matcher"
 import type { Match } from "./match"
+import { loadImage } from "./pixels"
 import type { ReferenceLines } from "./reference-lines"
 import type { VideoPass } from "./video-pass"
 
@@ -23,10 +24,14 @@ type Candidate = {
 // median archive-to-frame displacement in each populated quadrant, then use the worst.
 function displacement(matches: Match[], aspect: number) {
   const quadrants: number[][] = [[], [], [], []]
-  for (const [x, y, u, v] of matches)
+  for (const [x, y, u, v] of matches) {
+    // A single central feature can straddle all four quadrant boundaries.
+    // Only their outer areas can supply separated evidence for frame ranking.
+    if (Math.abs(x - 0.5) < 0.15 || Math.abs(y - 0.5) < 0.1) continue
     quadrants[Number(x >= 0.5) + 2 * Number(y >= 0.5)].push(
       Math.hypot(u - x, (v - y) * aspect)
     )
+  }
   const medians = quadrants
     .filter((q) => q.length >= 3)
     .map((q) => q.sort((a, b) => a - b)[Math.floor(q.length / 2)])
@@ -45,6 +50,7 @@ export async function selectPassFrame(
   pass: VideoPass,
   guide: ReferenceLines | null,
   archive: Archive | null,
+  thenSrc: string,
   signal: AbortSignal
 ): Promise<SelectedFrame> {
   const player = document.createElement("video")
@@ -71,7 +77,7 @@ export async function selectPassFrame(
     return { width, height, data }
   }
   let delivered = false
-  let guideImage: HTMLImageElement | undefined
+  let modelArchive = archive
   const modelBudget = new AbortController()
   const stopModel = () => modelBudget.abort()
   signal.addEventListener("abort", stopModel, { once: true })
@@ -119,18 +125,16 @@ export async function selectPassFrame(
       player.load()
     })
     const { width, height } = thumbnail
-    if (guide) {
+    if (guide || !modelArchive) {
       try {
-        const image = new Image()
-        guideImage = image
-        await wait(image, "load", () => {
-          image.src = guide.image
-        })
-        const reference = gray(image)
-        worker = new Worker(new URL("./line-worker.ts", import.meta.url), {
-          type: "module",
-        })
-        worker.postMessage({ archive: reference, guide })
+        const image = await loadImage(thenSrc, signal, 3000)
+        modelArchive ??= prepareArchive(image)
+        if (guide) {
+          worker = new Worker(new URL("./line-worker.ts", import.meta.url), {
+            type: "module",
+          })
+          worker.postMessage({ archive: gray(image), guide })
+        }
       } catch {
         signal.throwIfAborted()
       }
@@ -198,9 +202,13 @@ export async function selectPassFrame(
             worker = undefined
           }
         }
-        if (archive && localMatcherReady() && !modelBudget.signal.aborted) {
+        if (
+          modelArchive &&
+          localMatcherReady() &&
+          !modelBudget.signal.aborted
+        ) {
           const fit = await align(
-            archive,
+            modelArchive,
             player,
             { width: player.videoWidth, height: player.videoHeight },
             modelBudget.signal,
@@ -227,7 +235,6 @@ export async function selectPassFrame(
     clearTimeout(deadline)
     signal.removeEventListener("abort", stopModel)
     modelBudget.abort()
-    guideImage?.removeAttribute("src")
     releaseCanvas(thumbnail)
     if (!delivered) releaseCanvas(output)
     worker?.terminate()

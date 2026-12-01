@@ -14,11 +14,13 @@ export function VideoPassSelection({
   pass,
   guide,
   archive,
+  thenSrc,
   onUse,
   onBack,
 }: {
   pass: VideoPass
   guide: ReferenceLines | null
+  thenSrc: string
   archive: Archive | null
   onUse: (frame: SelectedFrame) => void
   onBack: () => void
@@ -27,7 +29,7 @@ export function VideoPassSelection({
   const deliver = useEffectEvent(onUse)
   useEffect(() => {
     const controller = new AbortController()
-    void selectPassFrame(pass, guide, archive, controller.signal)
+    void selectPassFrame(pass, guide, archive, thenSrc, controller.signal)
       .then((choice) => {
         if (!controller.signal.aborted) deliver(choice)
         else {
@@ -39,7 +41,7 @@ export function VideoPassSelection({
         if (!controller.signal.aborted) setFailed(true)
       })
     return () => controller.abort()
-  }, [pass, guide, archive])
+  }, [pass, guide, archive, thenSrc])
   return (
     <section className="fixed inset-0 z-[60] grid place-content-center gap-4 bg-black p-4 text-center text-white">
       <p role="status">
