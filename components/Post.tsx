@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import PostType from "@/interfaces/post"
-import { Maximize, X } from "lucide-react"
+import { Camera, Maximize, X } from "lucide-react"
 
 import { Comments } from "@/components/comments"
 import { CompareStage } from "@/components/compare-stage"
 import { PLACEHOLDER, SOURCE_LINE, toSections } from "@/components/Desc"
 import { NearbyList, type Nearby } from "@/components/nearby-list"
+import { CameraLink } from "@/components/rephoto/camera-link"
 import { ResetScroll } from "@/components/reset-scroll"
 import { StoryMap } from "@/components/story-map"
 
@@ -523,6 +524,13 @@ export default function Post({ post, nearby }: PostProps) {
             </div>
           ) : (
             <>
+              <CameraLink
+                href={`/${post.slug}/camera`}
+                landscape={post.w > post.h}
+                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-md px-1 font-medium underline underline-offset-4"
+              >
+                <Camera className="size-4" aria-hidden /> Take it now
+              </CameraLink>
               {dated.length ? (
                 <div className="mt-6 grid max-w-3xl gap-8">
                   {photos.map((photo) => (

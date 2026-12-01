@@ -32,6 +32,17 @@ test("place records describe their photographs and all camera routes have respon
       const guide = referenceLines(place.slug, place.b_imageUrl)
       expect(guide, place.slug).toBeTruthy()
       if (!guide) throw new Error("Missing guide for " + place.slug)
+      // A renamed landmark can leave a valid-looking overlay with no pair feedback.
+      const featureNames = guide.features.map((feature) => feature.name)
+      for (const name of [guide.foreground, guide.background]) {
+        expect(featureNames, place.slug).toContain(name)
+      }
+      const [a, b] = guide.sightline.points
+      expect(a, place.slug).not.toEqual(b)
+      for (const coordinate of [...a, ...b]) {
+        expect(coordinate, place.slug).toBeGreaterThanOrEqual(0)
+        expect(coordinate, place.slug).toBeLessThanOrEqual(1)
+      }
       // A valid SVG can still hang motionless. Use the public source as a
       // camera feed, then displace it along each axis by a known amount.
       const { data, info } = await sharp(
@@ -50,8 +61,13 @@ test("place records describe their photographs and all camera routes have respon
       }
       const crop = { cx: width / 2, cy: height / 2, width, rotation: 0 }
       const atTarget = checkLines(guide, archive, archive, crop, false)
+      // These streets have changed. Riddell's remaining distant road edges are
+      // too close together to confirm the viewpoint; Rata is context only.
+      const responsive = !["riddell-road-waimarie-street", "sheep"].includes(
+        place.slug
+      )
       expect(corroborated(atTarget, guide, height / width), place.slug).toBe(
-        true
+        responsive
       )
       for (const axis of [0, 1] as const) {
         const distance = Math.round(width * 0.04)
@@ -73,14 +89,20 @@ test("place records describe their photographs and all camera routes have respon
           false
         )
         expect(corroborated(shifted, guide, height / width), place.slug).toBe(
-          true
+          responsive
         )
-        expect(
-          shifted.lines.some(
-            (line) => line.state === "off" && line.shift && line.shift[axis] > 0
-          ),
-          place.slug
-        ).toBe(true)
+        for (const line of shifted.lines) {
+          if (guide.features[line.index].archiveOnly)
+            expect(line.state).toBe("unknown")
+        }
+        if (responsive)
+          expect(
+            shifted.lines.some(
+              (line) =>
+                line.state === "off" && line.shift && line.shift[axis] > 0
+            ),
+            place.slug
+          ).toBe(true)
       }
       for (const { name, points } of guide!.features) {
         expect(

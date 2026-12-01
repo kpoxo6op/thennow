@@ -14,6 +14,8 @@ export type ReferenceLines = {
   features: {
     name: string
     points: [number, number][]
+    // Changed or obscured in later views. Draw the outline without measuring it.
+    archiveOnly?: true
     // Closest identifiable landmark to this corner of the subject.
     corner?: "upper-left" | "upper-right" | "lower-left" | "lower-right"
     region?: string
@@ -23,9 +25,24 @@ export type ReferenceLines = {
   // Which part of the old photo is near and which far, for telling where to stand (parallax).
   zones?: Zones
 }
-const guides: Record<string, ReferenceLines> = {
+// Every published camera route needs its own first instruction, even offline.
+export type PlaceGuide = ReferenceLines & {
+  foreground: string
+  background: string
+  sightline: { hint: string; points: [[number, number], [number, number]] }
+}
+const guides: Record<string, PlaceGuide> = {
   sheep: {
     image: "/posts/0001-sheep/then-sheep-4018x2298.jpg",
+    foreground: "Near kerb from foreground around street corner",
+    background: "Kerb returning up the side street",
+    sightline: {
+      hint: "Frame the turn into the side street on the left. The old kerb shows its direction.",
+      points: [
+        [0.18625, 0.69869],
+        [0.005, 0.58515],
+      ],
+    },
     framing: [
       {
         name: "Roof silhouette at right",
@@ -73,6 +90,7 @@ const guides: Record<string, ReferenceLines> = {
     features: [
       {
         name: "Uphill power pole above the street corner",
+        archiveOnly: true,
         points: [
           [0.195, 0.1441],
           [0.19875, 0.13755],
@@ -85,6 +103,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Near kerb from foreground around street corner",
+        archiveOnly: true,
         points: [
           [0.0025, 0.80349],
           [0.065, 0.77511],
@@ -99,6 +118,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Kerb returning up the side street",
+        archiveOnly: true,
         points: [
           [0.17125, 0.68341],
           [0.14125, 0.66812],
@@ -109,6 +129,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Distant ridgeline behind houses",
+        archiveOnly: true,
         points: [
           [0.015, 0.1533],
           [0.075, 0.1633],
@@ -119,6 +140,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Far gable and end wall",
+        archiveOnly: true,
         points: [
           [0.8525, 0.36],
           [0.885, 0.3033],
@@ -129,6 +151,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Front step at the outer gable",
+        archiveOnly: true,
         points: [
           [0.8625, 0.5233],
           [0.91, 0.5233],
@@ -141,6 +164,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "mill-house": {
     image: "/posts/0000-mill-house/t1-mill-house-750x580.jpg",
+    foreground: "Left dormer gable and window",
+    background: "Right wing roof ridge above the low windows",
+    sightline: {
+      hint: "Fit the left dormer peak and the far end of the low right roof.",
+      points: [
+        [0.43555, 0.39123],
+        [0.7924, 0.3807],
+      ],
+    },
     framing: [
       {
         name: "Left eave to front entrance",
@@ -317,6 +349,15 @@ const guides: Record<string, ReferenceLines> = {
   "historic-post-office": {
     image:
       "/posts/0002-historic-helensville-post-office/post1-then-2003x1241.jpg",
+    foreground: "Main arched entrance",
+    background: "Upper cornice turning onto right wall",
+    sightline: {
+      hint: "Place the doorway arch below and left of the cornice corner.",
+      points: [
+        [0.50125, 0.46838],
+        [0.57875, 0.3083],
+      ],
+    },
     framing: [
       {
         name: "Outer roof and receding eaves",
@@ -495,6 +536,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "mission-bay-fountain": {
     image: "/posts/0003-mission-bay-fountain/fountain-then-1080x885.jpg",
+    foreground: "Front plaque surround",
+    background: "Raised central bowl",
+    sightline: {
+      hint: "Fit the plaque’s top-right corner below and left of the raised bowl.",
+      points: [
+        [0.358, 0.775],
+        [0.393, 0.677],
+      ],
+    },
     framing: [
       {
         name: "Harbour horizon left of fountain",
@@ -642,6 +692,15 @@ const guides: Record<string, ReferenceLines> = {
   "mission-bay-yacht-club": {
     image:
       "/posts/0004-mission-bay-yacht-club/then-mission-bay-yacht-club-1000x675.jpg",
+    foreground: "Walkway edge from clubhouse to foreground",
+    background: "Headland beyond the sails",
+    sightline: {
+      hint: "Bring the walkway in at bottom left and fit the headland on the right.",
+      points: [
+        [0.00875, 0.98519],
+        [0.84875, 0.4037],
+      ],
+    },
     framing: [
       {
         name: "Open water beyond the seawall",
@@ -792,6 +851,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "mission-house": {
     image: "/posts/0005-mission-house/mission-house-then-768x512.jpg",
+    foreground: "Main gable from eave to eave",
+    background: "Right gable and outer eaves",
+    sightline: {
+      hint: "Fit both gable peaks. The left peak sits slightly higher.",
+      points: [
+        [0.43229, 0.29297],
+        [0.71094, 0.31641],
+      ],
+    },
     framing: [
       {
         name: "End wall to the rise at right",
@@ -939,6 +1007,15 @@ const guides: Record<string, ReferenceLines> = {
   "riddell-road-waimarie-street": {
     image:
       "/posts/0009-riddell-road-waimarie-street/then-riddell-road-waimarie-street.jpg",
+    foreground: "Near curve at the footpath",
+    background: "Distant rise of Riddell Road, left edge",
+    sightline: {
+      hint: "Frame the distant road rise at left and the opening of the junction to its right.",
+      points: [
+        [0.53405, 0.665],
+        [0.21896, 0.51],
+      ],
+    },
     framing: [
       {
         name: "Distant skyline to the left",
@@ -1016,6 +1093,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Left footpath approaching the junction",
+        archiveOnly: true,
         points: [
           [0.01335, 0.625],
           [0.06142, 0.61167],
@@ -1026,6 +1104,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Shop-side return into Waimarie Street",
+        archiveOnly: true,
         points: [
           [0.39252, 0.59],
           [0.43925, 0.60833],
@@ -1037,6 +1116,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Near curve at the footpath",
+        archiveOnly: true,
         points: [
           [0.5247, 0.68167],
           [0.51402, 0.71],
@@ -1051,6 +1131,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Top corner of the shop parapet",
+        archiveOnly: true,
         points: [
           [0.5925, 0.4467],
           [0.6625, 0.42],
@@ -1065,6 +1146,13 @@ const guides: Record<string, ReferenceLines> = {
   "st-heliers-beach-gower-point": {
     image:
       "/posts/0008-st-heliers-beach-gower-point/then-st-heliers-beach-gower-point.jpg",
+    sightline: {
+      hint: "Fit the bend in the stone rim on the left and the low island crest on the right.",
+      points: [
+        [0.2415, 0.63455],
+        [0.85084, 0.51167],
+      ],
+    },
     foreground: "Curved stone rim below the palm",
     background: "Right island ridge",
     framing: [
@@ -1238,6 +1326,15 @@ const guides: Record<string, ReferenceLines> = {
   "tamaki-drive-from-long-drive": {
     image:
       "/posts/0007-tamaki-drive-from-long-drive/then-tamaki-drive-from-long-drive.jpg",
+    foreground: "Promenade edge on the bend",
+    background: "Headland at the left of the bay",
+    sightline: {
+      hint: "Fit the bend in the promenade below and right of the headland across the water.",
+      points: [
+        [0.60451, 0.485],
+        [0.05632, 0.315],
+      ],
+    },
     framing: [
       {
         name: "Far shore towards the vanishing point",
@@ -1378,6 +1475,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "northcote-post-office": {
     image: "/posts/0011-northcote-post-office/then-northcote-post-office.jpg",
+    foreground: "Cornice across the front, left of pole",
+    background: "Entrance porch gable",
+    sightline: {
+      hint: "Fit the left end of the front cornice and the small porch peak on the right.",
+      points: [
+        [0.1325, 0.35616],
+        [0.65, 0.41292],
+      ],
+    },
     framing: [
       {
         name: "Outer corner below parapet",
@@ -1440,6 +1546,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Tall left window and sill",
+        archiveOnly: true,
         points: [
           [0.12, 0.43249],
           [0.11875, 0.5499],
@@ -1448,6 +1555,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Front window beside the pole",
+        archiveOnly: true,
         points: [
           [0.26875, 0.42466],
           [0.28875, 0.42466],
@@ -1464,6 +1572,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Side window group",
+        archiveOnly: true,
         points: [
           [0.53125, 0.44814],
           [0.53125, 0.55186],
@@ -1516,6 +1625,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "bridgeway-cinema": {
     image: "/posts/0010-bridgeway-cinema/then-bridgeway-cinema.jpg",
+    foreground: "Far left arched shop window",
+    background: "Gable at the right of the roof",
+    sightline: {
+      hint: "Fit the little arch at far left and the high roof gable on the right.",
+      points: [
+        [0.12875, 0.48101],
+        [0.7675, 0.11181],
+      ],
+    },
     framing: [
       {
         name: "Verandah end at the right border",
@@ -1591,6 +1709,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Top of the old verandah",
+        archiveOnly: true,
         points: [
           [0.00625, 0.41983],
           [0.70125, 0.2827],
@@ -1668,6 +1787,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "northcote-tavern": {
     image: "/posts/0012-northcote-tavern/then-northcote-tavern.jpg",
+    foreground: "Left gable above Queen Street",
+    background: "King Street gable to the right",
+    sightline: {
+      hint: "Fit the two outer gable peaks. The right peak sits lower.",
+      points: [
+        [0.3375, 0.21634],
+        [0.76, 0.32671],
+      ],
+    },
     framing: [
       {
         name: "Left verandah rail and lower roof",
@@ -1799,6 +1927,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Gate at the right end of the verandah",
+        archiveOnly: true,
         points: [
           [0.74, 0.77],
           [0.8225, 0.77],
@@ -1812,6 +1941,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "apirana-avenue-shops": {
     image: "/posts/0021-apirana-avenue-shops/then-apirana-avenue-shops.jpg",
+    foreground: "Verandah soffit beside the entrance",
+    background: "High sawtooth roof and upright",
+    sightline: {
+      hint: "Fit the underside of the verandah at far left and the high point of the sawtooth roof.",
+      points: [
+        [0.01556, 0.50667],
+        [0.48556, 0.34167],
+      ],
+    },
     framing: [
       {
         name: "Right end of the upper shopfront",
@@ -1908,6 +2046,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Upper window at the far end",
+        archiveOnly: true,
         points: [
           [0.81444, 0.48167],
           [0.84111, 0.48833],
@@ -1918,6 +2057,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Lamp shaft near the pavement end",
+        archiveOnly: true,
         points: [
           [0.25667, 0.165],
           [0.25, 0.465],
@@ -1925,6 +2065,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Curve at the end of the footpath",
+        archiveOnly: true,
         points: [
           [0.31444, 0.825],
           [0.30222, 0.87333],
@@ -1964,6 +2105,13 @@ const guides: Record<string, ReferenceLines> = {
   },
   "mayfair-place": {
     image: "/posts/0013-mayfair-place/then-mayfair-place.jpg",
+    sightline: {
+      hint: "Put the right tip of the orange bench directly below the blue café roof’s left corner.",
+      points: [
+        [0.529, 0.754],
+        [0.525, 0.502],
+      ],
+    },
     foreground: "Slide lip",
     background: "Right blue lamp shaft",
     framing: [
@@ -2232,6 +2380,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "bradley-lane-line-road": {
     image: "/posts/0014-bradley-lane-line-road/then-bradley-lane-line-road.jpg",
+    foreground: "Mural wall corner",
+    background: "Shopfront window upright",
+    sightline: {
+      hint: "Fit the foot of the mural corner and the shop window upright under the canopy.",
+      points: [
+        [0.392, 0.81],
+        [0.626, 0.423],
+      ],
+    },
     // The mural wall a few metres away; the shopfronts and awnings down the street.
     zones: { near: [0, 0, 0.385, 0.83], far: [0.43, 0.05, 1, 0.75] },
     framing: [
@@ -2380,6 +2537,15 @@ const guides: Record<string, ReferenceLines> = {
   "tamaki-road-board-offices": {
     image:
       "/posts/0006-tamaki-road-board-offices/then-tamaki-road-board-offices.jpg",
+    foreground: "Right roof hip",
+    background: "Right edge window frame",
+    sightline: {
+      hint: "Fit the sloping roof hip above the last window at the right edge.",
+      points: [
+        [0.899, 0.218],
+        [0.982, 0.533],
+      ],
+    },
     // St Heliers library today (19 Nov 2026): a large tree hides the left wing, the arch and the
     // front windows; the street became a roundabout and the 1929 buildings across it are gone.
     // Only what still shows takes part: the right roof and the corner and window of the right
@@ -2544,6 +2710,18 @@ const guides: Record<string, ReferenceLines> = {
         ],
       },
       {
+        // First of the three narrow windows on the right wing. Its head and
+        // jamb give a local cross-check when visible beside the modern tree.
+        name: "Left sash of the three narrow windows",
+        points: [
+          [0.731, 0.399],
+          [0.748, 0.397],
+          [0.748, 0.518],
+          [0.731, 0.521],
+          [0.731, 0.399],
+        ],
+      },
+      {
         name: "Right edge window frame",
         region: "facade",
         points: [
@@ -2556,6 +2734,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Base of right brick facade",
+        archiveOnly: true,
         points: [
           [0.718, 0.573],
           [0.849, 0.603],
@@ -2565,6 +2744,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Entrance parapet and roof behind it",
+        archiveOnly: true,
         points: [
           [0.609, 0.3036],
           [0.613, 0.266],
@@ -2578,6 +2758,7 @@ const guides: Record<string, ReferenceLines> = {
       },
       {
         name: "Base of the left wing and entry",
+        archiveOnly: true,
         points: [
           [0.549, 0.5634],
           [0.578, 0.5728],
@@ -2591,6 +2772,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "civic-theatre": {
     image: "/posts/0015-civic-theatre/then-civic-theatre.jpg",
+    foreground: "Leftmost lattice screen",
+    background: "Far right lattice screen",
+    sightline: {
+      hint: "Fit the lower ends of the lattice screens near the left and right edges.",
+      points: [
+        [0.14, 0.41],
+        [0.921, 0.4],
+      ],
+    },
     framing: [
       {
         name: "West edge of the theatre front",
@@ -2780,6 +2970,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "st-matthew-in-the-city": {
     image: "/posts/0016-st-matthew-in-the-city/then-st-matthew-in-the-city.jpg",
+    foreground: "Tall tower pinnacle",
+    background: "Great east window sill",
+    sightline: {
+      hint: "Fit the tallest tower tip on the left and the east window sill on the right.",
+      points: [
+        [0.248, 0.102],
+        [0.743, 0.66],
+      ],
+    },
     framing: [
       {
         name: "Roofline from tower to east gable",
@@ -2925,6 +3124,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "auckland-art-gallery": {
     image: "/posts/0017-auckland-art-gallery/then-auckland-art-gallery.jpg",
+    foreground: "Twin entrance arches at the far left",
+    background: "Clock face",
+    sightline: {
+      hint: "Fit the left entrance arch low in the frame and the clock high on the right.",
+      points: [
+        [0.2025, 0.73],
+        [0.622, 0.257],
+      ],
+    },
     framing: [
       {
         name: "Right wing receding roof",
@@ -3095,6 +3303,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "ferry-building": {
     image: "/posts/0018-ferry-building/then-ferry-building.jpg",
+    foreground: "Wharf-side corner",
+    background: "Clock face",
+    sightline: {
+      hint: "Fit the top of the wharf-side corner just below and left of the clock.",
+      points: [
+        [0.332, 0.5],
+        [0.613, 0.47],
+      ],
+    },
     framing: [
       {
         name: "Clock tower cap",
@@ -3269,6 +3486,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   "chief-post-office": {
     image: "/posts/0019-chief-post-office/then-chief-post-office.jpg",
+    foreground: "Small dome",
+    background: "Large dome",
+    sightline: {
+      hint: "Fit the small dome on the left and leave a little sky above the large dome.",
+      points: [
+        [0.281, 0.349],
+        [0.629, 0.058],
+      ],
+    },
     framing: [
       {
         name: "Outer building corner at the far left",
@@ -3398,6 +3624,15 @@ const guides: Record<string, ReferenceLines> = {
   },
   customhouse: {
     image: "/posts/0020-customhouse/then-customhouse.jpg",
+    foreground: "Left pavilion roof",
+    background: "Right pavilion roof",
+    sightline: {
+      hint: "Fit the upper left corner of each pavilion roof. The right one sits lower.",
+      points: [
+        [0.254, 0.21],
+        [0.799, 0.368],
+      ],
+    },
     framing: [
       {
         name: "Roof silhouette across central tower",

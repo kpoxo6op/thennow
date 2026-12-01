@@ -63,7 +63,16 @@ export function landmarkPairHint(
   aspect: number
 ) {
   if (!guide.foreground || !guide.background) return null
-  return [guide.foreground, guide.background]
+  const names = [guide.foreground, guide.background]
+  if (
+    !check?.lines.some(
+      (line) =>
+        line.state !== "unknown" &&
+        names.includes(guide.features[line.index].name)
+    )
+  )
+    return null
+  return names
     .map((name) => {
       const line = check?.lines.find(
         (l) => guide.features[l.index].name === name

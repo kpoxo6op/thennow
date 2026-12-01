@@ -1,4 +1,4 @@
-import type { ReferenceLines } from "@/lib/rephoto/reference-lines"
+import type { PlaceGuide } from "@/lib/rephoto/reference-lines"
 
 const frameCorners = {
   "upper-left": "M 1 44 V 1 H 42",
@@ -16,8 +16,10 @@ export function ReferenceTrace({
   possible = [],
   shifts = [],
   showTargets = false,
+  showSightline = false,
 }: {
-  guide: ReferenceLines
+  guide: PlaceGuide
+  showSightline?: boolean
   showTargets?: boolean
   highlighted?: number | null
   // Lines found sitting on their edge in the live picture.
@@ -168,6 +170,33 @@ export function ReferenceTrace({
           vectorEffect="non-scaling-stroke"
         />
       ))}
+      <g aria-label={guide.sightline.hint} stroke="#fff">
+        {showSightline && (
+          <polyline
+            points={guide.sightline.points
+              .map(([x, y]) => `${x * 1000},${y * 1000}`)
+              .join(" ")}
+            strokeDasharray="2 5"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        {guide.sightline.points.map(([x, y], i) => (
+          <g key={i} transform={`translate(${x * 1000} ${y * 1000})`}>
+            <path
+              d="M -11 0 H -4 M 4 0 H 11 M 0 -11 V -4 M 0 4 V 11"
+              stroke="black"
+              strokeWidth="3.5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d="M -11 0 H -4 M 4 0 H 11 M 0 -11 V -4 M 0 4 V 11"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        ))}
+      </g>
       {showTargets &&
         guide.background &&
         guide.features.map((feature, index) => {

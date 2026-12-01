@@ -905,6 +905,10 @@ test("a video pass automatically reviews the matching frame and preserves both t
   await segment("archive")
   await segment("blue")
   await page.getByRole("button", { name: "Stop video pass" }).click()
+  // An unscored pair can finish without another pass or a fabricated winner.
+  await expect(page.getByTestId("rephoto-note")).toContainText(
+    "You can finish here."
+  )
   const downloading = page.waitForEvent("download")
   await page.getByTestId("rephoto-save").click()
   const file = await (await downloading).path()

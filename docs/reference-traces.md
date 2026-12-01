@@ -64,6 +64,12 @@ Apply these selection rules to both live aiming and composite/review helpers.
 Guides provide framing evidence; they do not by themselves establish an accurate
 match or justify an automatic lock/shutter signal.
 
+## First instruction at the camera
+
+Choose two identifiable points on the exact archive and write one short instruction that someone can follow while holding a phone. Check the spacing, direction and visibility against the full image, then against a recent photograph where one exists. The white crosshairs mark these two archive points. **Old photo** joins them with a dotted line so someone can find both before switching back to the camera. At Mayfair the bench tip sits directly below the left end of the blue café roof. In a street view with rebuilt shops, prefer the street bend or a visible headland. Use two architectural details when the photograph shows a single façade.
+
+Set the named feedback pair separately when a different landmark can be measured more reliably. At Mayfair the slide and lamp remain the measured pair. An archive point alone supplies no evidence that a current object survives or that the photographer should move in a particular direction.
+
 ## Procedure for each new reference
 
 1. Inspect the exact uncropped archive at full resolution and a recent view when
@@ -145,7 +151,7 @@ Every region should be measured, and a visually good shot should score highest.
 
 ## Local feedback in the camera and review
 
-Every traced landmark can respond to its own image evidence, including at places without verified scoring regions. Green marks an overlapping edge. Amber shows a gap, with a dashed outline at the detected edge when its displacement is measurable. The arrow describes where to bring that edge on screen. A single uncorroborated candidate uses a dotted blue outline for manual comparison. The live camera clears lost evidence as the view changes. Only a recognized scene with supported regional measurements can earn “Lined up”. A clearly displaced distinctive edge can veto that result even when it has no scoring region. Traced cameras give screen-space corrections. The Mayfair slide is explicitly designated as the foreground anchor.
+Landmarks can respond to their own image evidence, including at places without verified scoring regions. A feature marked `archiveOnly` stays white and bypasses measurement, even when a similar contour appears in the camera. Rata Street uses archive context alone. At Riddell Road the rebuilt kerbs and shop cannot support a correction, and the remaining distant road edges alone cannot establish the viewpoint. Green marks an overlapping edge. Amber shows a gap, with a dashed outline at the detected edge when its displacement is measurable. The arrow describes where to bring that edge on screen. A single uncorroborated candidate uses a dotted blue outline for manual comparison. The live camera clears lost evidence as the view changes. Only a recognized scene with supported regional measurements can earn “Lined up”. A clearly displaced distinctive edge can veto that result even when it has no scoring region. Traced cameras give screen-space corrections. The Mayfair slide is explicitly designated as the foreground anchor.
 
 In the 26 November Mayfair capture, the slide tip was within three pixels at a display width of 900 pixels, while the right blue lamp shaft was about 45 pixels right of its target. A single scale instruction obscured that difference. Keep the slide as the foreground reference and compare the right lamp and mast footing independently. The feedback leaves the preview, shutter and export at the photographer’s chosen framing.
 
