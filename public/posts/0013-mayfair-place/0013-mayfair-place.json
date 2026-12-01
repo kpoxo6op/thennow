@@ -1,8 +1,7 @@
 {
-  "status": "pending",
   "name": "Mayfair Place, Glen Innes",
   "slug": "mayfair-place",
-  "description": "Stand beside the slide’s exit and face across Mayfair Place. Hold your phone sideways. Bring the curved slide into the lower-left foreground, with the orange bench just beyond its tip and the suspended birds high on the left. Line up the passage across the square last.",
+  "description": "2018\nThe suspended bird sculpture above Mayfair Place in Glen Innes on 8 August 2018. Photograph by Matt Elliott, Auckland Libraries Heritage Collections 1385-1219. Creative Commons Attribution (CC BY).\nkura.aucklandlibraries.govt.nz/digital/collection/photos/id/284851\n\n2026\nThe same square on 1 December 2026, with the curved slide and orange bench in the foreground. Photograph by Boris.",
   "b_imageUrl": "/posts/0013-mayfair-place/then-mayfair-place.jpg",
   "w": 2000,
   "h": 1333,
@@ -18,5 +17,8 @@
     "sourceUrl": "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/284851",
     "sourceId": "1385-1219"
   },
-  "area": "Auckland"
+  "area": "Auckland",
+  "a_imageUrl": "/posts/0013-mayfair-place/now-mayfair-place.jpg",
+  "ba_imageUrl": "/posts/0013-mayfair-place/compare-mayfair-place.jpg",
+  "publishedAt": "2026-12-01T05:23:46Z"
 }
