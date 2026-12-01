@@ -40,7 +40,7 @@ const guides: Record<string, PlaceGuide> = {
       hint: "Frame the turn into the side street on the left. The old kerb shows its direction.",
       points: [
         [0.18625, 0.69869],
-        [0.005, 0.58515],
+        [0.06, 0.6179],
       ],
     },
     framing: [
@@ -695,9 +695,9 @@ const guides: Record<string, PlaceGuide> = {
     foreground: "Walkway edge from clubhouse to foreground",
     background: "Headland beyond the sails",
     sightline: {
-      hint: "Bring the walkway in at bottom left and fit the headland on the right.",
+      hint: "Follow the walkway edge up from the lower left and fit the headland on the right.",
       points: [
-        [0.00875, 0.98519],
+        [0.0475, 0.83519],
         [0.84875, 0.4037],
       ],
     },
@@ -1944,9 +1944,9 @@ const guides: Record<string, PlaceGuide> = {
     foreground: "Verandah soffit beside the entrance",
     background: "High sawtooth roof and upright",
     sightline: {
-      hint: "Fit the underside of the verandah at far left and the high point of the sawtooth roof.",
+      hint: "Fit the verandah underside by the entrance and the peak of the sawtooth roof.",
       points: [
-        [0.01556, 0.50667],
+        [0.21111, 0.52333],
         [0.48556, 0.34167],
       ],
     },
@@ -2543,7 +2543,7 @@ const guides: Record<string, PlaceGuide> = {
       hint: "Fit the sloping roof hip above the last window at the right edge.",
       points: [
         [0.899, 0.218],
-        [0.982, 0.533],
+        [0.947, 0.533],
       ],
     },
     // St Heliers library today (19 Nov 2026): a large tree hides the left wing, the arch and the
