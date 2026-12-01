@@ -110,7 +110,7 @@ The Old photo toggle shows the source with the same traces. Return to Live camer
 to shoot. Capture remains available during loading and unsupported operation.
 The still shutter captures the moment it is pressed. Video pass records up to
 12 seconds of silent, guide-free video in memory on the device. The encoder
-follows the visible crop as the photographer zooms. After recording, the camera samples decoded frames throughout the pass and checks their landmarks and sharpness. The on-device LoFTR matcher, when ready, compares candidates from different thirds of the clip. Review opens on the selected frame automatically. When the landmark evidence is weak, review can suggest another pass. The selected JPEG follows the ordinary photo workflow.
+follows the visible crop as the photographer zooms. After recording, the camera samples decoded frames throughout the pass and checks their landmarks and sharpness. The on-device LoFTR matcher, when ready, compares decoded frames from the middle, quarters and progressively finer intervals within a time budget. Review opens on the selected frame automatically. When the landmark evidence is weak, review can suggest another pass. The selected JPEG follows the ordinary photo workflow.
 
 Review preserves the selected crop. Guides never enter the JPEG. These photos
 remain unchecked under the [manual-photo baseline](alignment-quality.md). The photographer controls

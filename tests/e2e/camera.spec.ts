@@ -797,7 +797,7 @@ test("a video pass automatically reviews the matching frame and preserves both t
   page,
 }) => {
   test.setTimeout(60_000)
-  await withoutServerMatcher(page)
+  await onPhoneMatcher(page)
   await page.addInitScript((src) => {
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
       value: async () => {
@@ -808,13 +808,22 @@ test("a video pass automatically reviews the matching frame and preserves both t
         source.width = 800
         source.height = 600
         const ctx = source.getContext("2d")!
+        const pattern = document.createElement("canvas")
+        pattern.width = pattern.height = 12
+        const tile = pattern.getContext("2d")!
+        tile.fillStyle = "white"
+        tile.fillRect(0, 0, 12, 12)
+        tile.fillStyle = "black"
+        tile.fillRect(0, 0, 6, 6)
+        tile.fillRect(6, 6, 6, 6)
+        const distractor = ctx.createPattern(pattern, "repeat")!
         let scene = "red"
         const select = (event: Event) => {
           scene = (event as CustomEvent<string>).detail
         }
         window.addEventListener("change-scene", select)
         const draw = () => {
-          ctx.fillStyle = scene === "blue" ? "#1030e0" : "#e02020"
+          ctx.fillStyle = scene === "blue" ? distractor : "#e02020"
           ctx.fillRect(0, 0, 800, 600)
           if (scene === "archive") {
             const ratio = img.naturalHeight / img.naturalWidth

@@ -228,4 +228,4 @@ contracts that the old fixed-pin story checks cannot cover. Existing touch scrol
 and compare checks continue to protect page interaction. Browser fixtures do not
 prove GPS precision, pedestrian access, or the historical camera position.
 
-The video pass journey in `camera.spec.ts` records a changing scene whose only match occurs in the fourth of five segments. It checks that stopping opens review automatically, compares the exported JPEG with the independent archive fixture, and verifies both takes survive a retake. A stationary scene cannot expose choosing the wrong decoded frame.
+The video pass journey in `camera.spec.ts` records a changing scene with a sharper checkerboard distractor and an archive match in the fourth of five segments. It checks that stopping opens review automatically, compares the exported JPEG with the independent archive fixture, and verifies both takes survive a retake. A stationary scene cannot expose choosing the wrong decoded frame.

@@ -1592,7 +1592,7 @@ export function RephotoCamera({
           setCameraView("camera")
           setPassError("")
         }}
-        onUse={({ canvas, time, landmarks }) => {
+        onUse={({ canvas, time, modelMatched }) => {
           report(
             "shot",
             {
@@ -1622,7 +1622,7 @@ export function RephotoCamera({
             archive: archiveRef.current,
             takenAt: new Date(pass.started + time * 1000),
           }
-          addTake({ ...frame, videoLandmarks: landmarks })
+          addTake({ ...frame, videoModelMatched: modelMatched })
           setPass(null)
         }}
       />

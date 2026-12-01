@@ -46,7 +46,7 @@ export type Shot = {
   // The camera recognized the scene before capture.
   locked: boolean
   archive: Archive | null
-  videoLandmarks?: boolean
+  videoModelMatched?: boolean
   takenAt: Date
 }
 
@@ -273,16 +273,22 @@ export function RephotoReview({
           const image = await loadImage(thenSrc)
           controller.signal.throwIfAborted()
           const archive = shot.archive ?? prepareArchive(image)
-          const recognition = align(
-            archive,
-            shot.canvas,
-            photo,
-            controller.signal,
-            { server: true }
-          ).then(
-            (result) => (result ? ("recognized" as const) : ("miss" as const)),
-            () => "unavailable" as const
-          )
+          // A video frame has already been evaluated locally. Opening its
+          // automatic review must not trigger a network image comparison.
+          const recognition =
+            shot.videoModelMatched === undefined
+              ? align(archive, shot.canvas, photo, controller.signal, {
+                  server: true,
+                }).then(
+                  (result) =>
+                    result ? ("recognized" as const) : ("miss" as const),
+                  () => "unavailable" as const
+                )
+              : Promise.resolve(
+                  shot.videoModelMatched
+                    ? ("recognized" as const)
+                    : ("unavailable" as const)
+                )
           const k = Math.min(
             1,
             SCORE_WIDTH / placed.width,
@@ -586,7 +592,7 @@ export function RephotoReview({
   const sendable = phase === "unchecked"
   const status = saveNote || (failed ? NOT_SENT[sending] : note)
   const videoHint =
-    shot.videoLandmarks === false &&
+    shot.videoModelMatched !== undefined &&
     phase === "unchecked" &&
     score?.value == null
 

@@ -1,16 +1,16 @@
 import { align, type Archive } from "./align"
+import { releaseCanvas } from "./crop"
 import type { Gray, LineCheck } from "./line-check"
 import { corroborated } from "./line-feedback"
 import { localMatcherReady } from "./local-matcher"
 import type { Match } from "./match"
-import { grayOf, loadImage } from "./pixels"
 import type { ReferenceLines } from "./reference-lines"
 import type { VideoPass } from "./video-pass"
 
 export type SelectedFrame = {
   canvas: HTMLCanvasElement
   time: number
-  landmarks: boolean
+  modelMatched: boolean
 }
 type Candidate = {
   time: number
@@ -35,7 +35,6 @@ function displacement(matches: Match[], aspect: number) {
 
 function prefer(a: Candidate, b: Candidate) {
   return (
-    Number(b.corners >= 2) - Number(a.corners >= 2) ||
     a.displacement - b.displacement ||
     b.corners - a.corners ||
     b.sharp - a.sharp
@@ -52,6 +51,31 @@ export async function selectPassFrame(
   player.muted = true
   player.playsInline = true
   const src = URL.createObjectURL(pass.blob)
+  const output = document.createElement("canvas")
+  const thumbnail = document.createElement("canvas")
+  thumbnail.width = 256
+  thumbnail.height = Math.max(1, Math.round(thumbnail.width * pass.aspect))
+  const gray = (source: HTMLImageElement | HTMLVideoElement): Gray => {
+    const ctx = thumbnail.getContext("2d", { willReadFrequently: true })
+    if (!ctx) throw new Error("Canvas unavailable")
+    const { width, height } = thumbnail
+    ctx.drawImage(source, 0, 0, width, height)
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    const data = new Float32Array(width * height)
+    for (let i = 0; i < data.length; i++)
+      data[i] =
+        (0.299 * rgba[i * 4] +
+          0.587 * rgba[i * 4 + 1] +
+          0.114 * rgba[i * 4 + 2]) /
+        255
+    return { width, height, data }
+  }
+  let delivered = false
+  let guideImage: HTMLImageElement | undefined
+  const modelBudget = new AbortController()
+  const stopModel = () => modelBudget.abort()
+  signal.addEventListener("abort", stopModel, { once: true })
+  let deadline: ReturnType<typeof setTimeout> | undefined
   let worker: Worker | undefined
   const wait = (target: EventTarget, type: string, start: () => void) =>
     new Promise<Event>((resolve, reject) => {
@@ -94,33 +118,36 @@ export async function selectPassFrame(
       player.src = src
       player.load()
     })
-    const width = 256,
-      height = Math.round(width * pass.aspect)
+    const { width, height } = thumbnail
     if (guide) {
       try {
-        const reference = await grayOf(
-          await loadImage(guide.image),
-          width,
-          height
-        )
-        if (reference) {
-          worker = new Worker(new URL("./line-worker.ts", import.meta.url), {
-            type: "module",
-          })
-          worker.postMessage({ archive: reference, guide })
-        }
+        const image = new Image()
+        guideImage = image
+        await wait(image, "load", () => {
+          image.src = guide.image
+        })
+        const reference = gray(image)
+        worker = new Worker(new URL("./line-worker.ts", import.meta.url), {
+          type: "module",
+        })
+        worker.postMessage({ archive: reference, guide })
       } catch {
-        /* The matcher and detail ranking can operate without traces. */
+        signal.throwIfAborted()
       }
     }
     const duration = Math.min(
       pass.seconds,
       Number.isFinite(player.duration) ? player.duration : pass.seconds
     )
-    // Visit the midpoint, quarters, then eighths. Keep a candidate from each
-    // third so a slower phone still compares different parts of the pass.
-    const thirds: (Candidate | undefined)[] = []
-    const until = performance.now() + 6000
+    // Check the midpoint, quarters and eighths in that order. Selection happens
+    // on each decoded frame: keep its clean pixels before moving the decoder.
+    let best: Candidate | undefined
+    const until = performance.now() + 10000
+    deadline = setTimeout(stopModel, 7500)
+    output.width = player.videoWidth
+    output.height = player.videoHeight
+    const ctx = output.getContext("2d")
+    if (!ctx) throw new Error("Canvas unavailable")
     for (
       let slices = 1;
       (slices === 1 || duration / slices >= 0.35) && performance.now() < until;
@@ -128,9 +155,13 @@ export async function selectPassFrame(
     ) {
       for (let i = 0; i < slices && performance.now() < until; i++) {
         const time = (duration * (i + 0.5)) / slices
-        await seek(time)
-        const live = await grayOf(player, width, height)
-        if (!live) continue
+        try {
+          await seek(time)
+        } catch {
+          signal.throwIfAborted()
+          continue
+        }
+        const live = gray(player)
         const candidate = {
           time,
           sharp: detail(live),
@@ -167,46 +198,38 @@ export async function selectPassFrame(
             worker = undefined
           }
         }
-        const index = Math.min(2, Math.floor((3 * time) / duration))
-        const former = thirds[index]
-        if (!former || prefer(candidate, former) < 0) thirds[index] = candidate
-      }
-    }
-    const candidates = thirds.filter((c): c is Candidate => !!c)
-    if (!candidates.length) throw new Error("No decoded video frame")
-    if (archive && localMatcherReady()) {
-      const budget = new AbortController()
-      const stop = () => budget.abort()
-      const clock = setTimeout(stop, 6500)
-      signal.addEventListener("abort", stop, { once: true })
-      try {
-        for (const c of candidates.sort(prefer)) {
-          if (budget.signal.aborted) break
-          await seek(c.time)
+        if (archive && localMatcherReady() && !modelBudget.signal.aborted) {
           const fit = await align(
             archive,
             player,
             { width: player.videoWidth, height: player.videoHeight },
-            budget.signal,
+            modelBudget.signal,
             { server: false }
           ).catch(() => null)
-          if (fit) c.displacement = displacement(fit.matches, pass.aspect)
+          if (fit)
+            candidate.displacement = displacement(fit.matches, pass.aspect)
         }
-      } finally {
-        clearTimeout(clock)
-        signal.removeEventListener("abort", stop)
+        signal.throwIfAborted()
+        if (!best || prefer(candidate, best) < 0) {
+          ctx.drawImage(player, 0, 0)
+          best = candidate
+        }
       }
     }
-    const best = candidates.sort(prefer)[0]
-    await seek(best.time)
-    const canvas = document.createElement("canvas")
-    canvas.width = player.videoWidth
-    canvas.height = player.videoHeight
-    const ctx = canvas.getContext("2d")
-    if (!ctx) throw new Error("Canvas unavailable")
-    ctx.drawImage(player, 0, 0)
-    return { canvas, time: best.time, landmarks: best.corners >= 2 }
+    if (!best) throw new Error("No decoded video frame")
+    delivered = true
+    return {
+      canvas: output,
+      time: best.time,
+      modelMatched: Number.isFinite(best.displacement),
+    }
   } finally {
+    clearTimeout(deadline)
+    signal.removeEventListener("abort", stopModel)
+    modelBudget.abort()
+    guideImage?.removeAttribute("src")
+    releaseCanvas(thumbnail)
+    if (!delivered) releaseCanvas(output)
     worker?.terminate()
     player.removeAttribute("src")
     player.load()
