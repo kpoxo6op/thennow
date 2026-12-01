@@ -798,6 +798,25 @@ test("a video pass automatically reviews the matching frame and preserves both t
 }) => {
   test.setTimeout(60_000)
   await onPhoneMatcher(page)
+  // Give the simulated model a known answer for the archive image only.
+  // The encoded clip and exported JPEG are real. Other test journeys own
+  // server inference and its per-network quota.
+  await page.route("**/api/align", async (route) => {
+    const bytes = route.request().postDataBuffer()!
+    const pixels = bytes.length / 2
+    let error = 0
+    for (let i = 0; i < pixels; i++)
+      error += Math.abs(bytes[i] - bytes[pixels + i])
+    const matches =
+      error / pixels < 12
+        ? Array.from({ length: 100 }, (_, i) => {
+            const x = 0.15 + (i % 10) * 0.075,
+              y = 0.18 + Math.floor(i / 10) * 0.07
+            return [x, y, x, y]
+          })
+        : []
+    await route.fulfill({ json: { matches } })
+  })
   await page.addInitScript((src) => {
     // Exercise a device without module workers: the sharp checkerboard wins
     // detail ranking, so only the archive matcher can select the correct still.
