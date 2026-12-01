@@ -826,7 +826,7 @@ test("landmarks react to a moved foreground and clear on an empty frame without 
   await show("blank")
   await expect(lampTarget).toHaveCSS("opacity", "0")
   await expect(page.getByTestId("landmark-feedback")).toContainText(
-    "Right blue lamp shaft"
+    "right tip of the orange bench"
   )
   await expect(
     trace.locator('[data-state="on"],[data-state="off"]')

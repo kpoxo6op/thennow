@@ -1637,9 +1637,7 @@ export function RephotoCamera({
         thenSrc={thenSrc}
         key={selected.key}
         shot={selected}
-        otherTake={
-          previous ? (showPrevious ? shot : previous).take.capture : undefined
-        }
+        otherTake={previous ? (showPrevious ? shot : previous) : undefined}
         onSwitch={() => {
           if (!previous) return
           reviewTake((showPrevious ? shot : previous).take)
@@ -1748,6 +1746,7 @@ export function RephotoCamera({
                   <div className="absolute inset-0 border border-white/35" />
                   <ReferenceTrace
                     guide={trace}
+                    showSightline={showArchive}
                     showTargets={
                       !showArchive && !interrupted && status === "live"
                     }
@@ -1821,27 +1820,27 @@ export function RephotoCamera({
               }
             />
           </div>
-          {trace && status === "live" && !interrupted && !showArchive && (
+          {trace && status === "live" && !interrupted && (
             <div
               data-testid="landmark-feedback"
               className="pointer-events-none absolute inset-x-3 bottom-[max(.5rem,env(safe-area-inset-bottom))] flex justify-center"
             >
               <span className="max-w-full rounded-lg bg-black/80 px-3 py-1.5 text-center text-sm leading-tight text-white">
-                {landmarkPairHint(lines?.check, trace, aspect) ??
-                  (focus
-                    ? (foreground != null && foreground !== focus.index
-                        ? trace.features[foreground].name + " ✓ · "
-                        : "") + lineInstruction(trace, aspect, focus)
-                    : confirmed.length
-                      ? trace.features[confirmed[0]].name +
-                        " ✓ · " +
-                        confirmed.length +
-                        " of " +
-                        trace.features.length +
-                        " edges overlap"
-                      : lines?.possible.length
-                        ? "Compare the dotted edges with the archive"
-                        : lineInstruction(trace, aspect))}
+                {showArchive
+                  ? trace.sightline.hint
+                  : (landmarkPairHint(lines?.check, trace, aspect) ??
+                    (focus
+                      ? (foreground != null && foreground !== focus.index
+                          ? trace.features[foreground].name + " ✓ · "
+                          : "") + lineInstruction(trace, aspect, focus)
+                      : confirmed.length
+                        ? trace.features[confirmed[0]].name +
+                          " ✓ · " +
+                          confirmed.length +
+                          " of " +
+                          trace.features.length +
+                          " edges overlap"
+                        : trace.sightline.hint))}
               </span>
             </div>
           )}

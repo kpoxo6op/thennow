@@ -20,6 +20,7 @@ import {
 import {
   alignmentScore,
   checkLines,
+  LINE_ON,
   linedUp,
   scoreUsable,
   type LineCheck,
@@ -30,7 +31,7 @@ import {
   lineInstruction,
 } from "@/lib/rephoto/line-feedback"
 import { grayOf, loadImage } from "@/lib/rephoto/pixels"
-import { referenceLines } from "@/lib/rephoto/reference-lines"
+import { referenceLines, type PlaceGuide } from "@/lib/rephoto/reference-lines"
 import { sendPhoto } from "@/lib/rephoto/submit"
 import { diagnostic, report, submissionTag } from "@/lib/rephoto/telemetry"
 import { ReferenceTrace } from "@/components/rephoto/reference-trace"
@@ -55,7 +56,7 @@ interface Props {
   slug: string
   thenSrc: string
   shot: Shot
-  otherTake?: number
+  otherTake?: Shot
   onSwitch: () => void
   onRetake: () => void
 }
@@ -78,6 +79,41 @@ type ReviewScore = {
   check: LineCheck
   possible: number[]
 }
+// Compare the same two independently measured landmarks in both recognized takes.
+function compareTakes(
+  guide: PlaceGuide,
+  a: ReviewScore,
+  b: ReviewScore,
+  current: number,
+  other: number
+) {
+  const differences: number[] = []
+  const regions = new Set<string>()
+  for (const name of [guide.foreground, guide.background]) {
+    const index = guide.features.findIndex((feature) => feature.name === name)
+    const region = guide.features[index]?.region
+    if (!region || regions.has(region)) return null
+    regions.add(region)
+    const measured = (score: ReviewScore) =>
+      score.check.lines.find(
+        (line) =>
+          line.index === index &&
+          line.votes &&
+          line.distinctive &&
+          line.state !== "unknown"
+      )?.offset
+    const first = measured(a),
+      second = measured(b)
+    if (first == null || second == null) return null
+    differences.push(first - second)
+  }
+  const currentBetter = differences.some((gap) => gap < -LINE_ON)
+  const otherBetter = differences.some((gap) => gap > LINE_ON)
+  if (currentBetter === otherBetter)
+    return "Neither take fits both landmarks better. You can finish here."
+  return `Take ${currentBetter ? current : other} fits the two landmarks better.`
+}
+
 // Only held takes keep their review and exact outgoing JPEG alive. Revisiting
 // a finished take can display it immediately, including after a lost reply.
 const reviews = new WeakMap<
@@ -353,7 +389,7 @@ export function RephotoReview({
                     : matched
                       ? trace.features[matched.index].name +
                         " overlaps. Drag to compare."
-                      : "Drag to compare the skyline and outer edges."
+                      : trace.sightline.hint
               )
               return {
                 value,
@@ -394,7 +430,7 @@ export function RephotoReview({
           if (controller.signal.aborted) return
         }
       }
-      setNote("Your framing. Drag to compare edges.")
+      setNote(trace?.sightline.hint ?? "Your framing. Drag to compare edges.")
       setPhase("unchecked")
       done("unchecked", { moved: 0 })
     }
@@ -594,7 +630,22 @@ export function RephotoReview({
     sending === "limited" ||
     sending === "refused"
   const sendable = phase === "unchecked"
-  const status = saveNote || (failed ? NOT_SENT[sending] : note)
+  const otherReview = otherTake && reviews.get(otherTake)
+  const twoTakeHint =
+    sendable && otherTake && otherReview?.phase === "unchecked"
+      ? (trace &&
+          score?.value != null &&
+          otherReview.score?.value != null &&
+          compareTakes(
+            trace,
+            score,
+            otherReview.score,
+            shot.take.capture,
+            otherTake.take.capture
+          )) ||
+        "Both takes are available. You can finish here."
+      : null
+  const status = saveNote || (failed ? NOT_SENT[sending] : twoTakeHint || note)
   const videoHint =
     shot.videoModelMatched !== undefined &&
     phase === "unchecked" &&
@@ -820,7 +871,7 @@ export function RephotoReview({
             aria-label="Choose take"
             className="absolute left-1/2 top-[max(.75rem,env(safe-area-inset-top))] flex -translate-x-1/2 rounded-full bg-black/80 p-0.5"
           >
-            {[shot.take.capture, otherTake]
+            {[shot.take.capture, otherTake.take.capture]
               .sort((a, b) => a - b)
               .map((n) => (
                 <button
@@ -844,8 +895,8 @@ export function RephotoReview({
             role="status"
             className="pointer-events-none absolute inset-x-4 bottom-3 text-balance text-center text-base text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]"
           >
-            {videoHint && !saveNote && !failed
-              ? "Video alignment uncertain. Try another pass. "
+            {videoHint && !twoTakeHint && !saveNote && !failed
+              ? "Video alignment uncertain. "
               : ""}
             {status}
           </p>

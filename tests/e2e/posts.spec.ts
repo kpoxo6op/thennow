@@ -32,6 +32,17 @@ test("place records describe their photographs and all camera routes have respon
       const guide = referenceLines(place.slug, place.b_imageUrl)
       expect(guide, place.slug).toBeTruthy()
       if (!guide) throw new Error("Missing guide for " + place.slug)
+      // A renamed landmark can leave a valid-looking overlay with no pair feedback.
+      const featureNames = guide.features.map((feature) => feature.name)
+      for (const name of [guide.foreground, guide.background]) {
+        expect(featureNames, place.slug).toContain(name)
+      }
+      const [a, b] = guide.sightline.points
+      expect(a, place.slug).not.toEqual(b)
+      for (const coordinate of [...a, ...b]) {
+        expect(coordinate, place.slug).toBeGreaterThanOrEqual(0)
+        expect(coordinate, place.slug).toBeLessThanOrEqual(1)
+      }
       // A valid SVG can still hang motionless. Use the public source as a
       // camera feed, then displace it along each axis by a known amount.
       const { data, info } = await sharp(

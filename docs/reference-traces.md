@@ -64,6 +64,12 @@ Apply these selection rules to both live aiming and composite/review helpers.
 Guides provide framing evidence; they do not by themselves establish an accurate
 match or justify an automatic lock/shutter signal.
 
+## First instruction at the camera
+
+Choose two identifiable points on the exact archive and write one short instruction that someone can follow while holding a phone. Check the spacing, direction and visibility against the full image, then against a recent photograph where one exists. The white crosshairs mark these two archive points. **Old photo** joins them with a dotted line so someone can find both before switching back to the camera. At Mayfair the bench tip sits directly below the left end of the blue café roof. In a street view with rebuilt shops, prefer the street bend or a visible headland. Use two architectural details when the photograph shows a single façade.
+
+Set the named feedback pair separately when a different landmark can be measured more reliably. At Mayfair the slide and lamp remain the measured pair. An archive point alone supplies no evidence that a current object survives or that the photographer should move in a particular direction.
+
 ## Procedure for each new reference
 
 1. Inspect the exact uncropped archive at full resolution and a recent view when
