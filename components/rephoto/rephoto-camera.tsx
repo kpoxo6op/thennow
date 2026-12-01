@@ -88,8 +88,8 @@ import { RephotoReview, type Shot } from "@/components/rephoto/rephoto-review"
 import { useCameraZoom } from "./use-camera-zoom"
 import { useLiveLines } from "./use-live-lines"
 
-const VideoPassPicker = dynamic(
-  () => import("./video-pass-picker").then((m) => m.VideoPassPicker),
+const VideoPassSelection = dynamic(
+  () => import("./video-pass-selection").then((m) => m.VideoPassSelection),
   { ssr: false }
 )
 
@@ -346,15 +346,16 @@ export function RephotoCamera({
   const [shot, setShot] = useState<Shot | null>(null)
   const [previous, setPrevious] = useState<Shot | null>(null)
   const [showPrevious, setShowPrevious] = useState(false)
-  const [pass, setPass] = useState<VideoPass | null>(null)
-  const [lastPick, setLastPick] = useState<number | null>(null)
+  const [pass, setPass] = useState<
+    (VideoPass & { archive: Archive | null }) | null
+  >(null)
   const [recording, setRecording] = useState(false)
   const [remaining, setRemaining] = useState(PASS_SECONDS)
   const [passError, setPassError] = useState("")
   const recorder = useRef<ReturnType<typeof recordPass> | null>(null)
-  const [cameraView, setCameraView] = useState<"camera" | "picker" | "review">(
-    "camera"
-  )
+  const [cameraView, setCameraView] = useState<
+    "camera" | "selection" | "review"
+  >("camera")
   const reviewing = cameraView !== "camera"
   useEffect(() => {
     if (!recording) return
@@ -1495,9 +1496,8 @@ export function RephotoCamera({
           setPassError("Video pass interrupted. Try again or take a photo.")
           return
         }
-        setLastPick(null)
-        setPass(result)
-        setCameraView("picker")
+        setPass({ ...result, archive: archiveRef.current })
+        setCameraView("selection")
         attempt.current++
         stop()
       })
@@ -1509,7 +1509,7 @@ export function RephotoCamera({
   }
 
   // Navigation never discards a take. Evict the older one only when the
-  // photographer actually captures a replacement or picks a different frame.
+  // photographer actually captures a replacement.
   const addTake = (next: Shot) => {
     if (previous) releaseCanvas(previous.canvas)
     setPrevious(shot)
@@ -1580,11 +1580,11 @@ export function RephotoCamera({
     })
   }
 
-  if (cameraView === "picker" && pass)
+  if (cameraView === "selection" && pass)
     return (
-      <VideoPassPicker
+      <VideoPassSelection
         pass={pass}
-        initialTime={lastPick}
+        archive={pass.archive}
         guide={trace}
         onBack={() => {
           setStatus("starting")
@@ -1592,15 +1592,7 @@ export function RephotoCamera({
           setCameraView("camera")
           setPassError("")
         }}
-        onUse={(canvas, time) => {
-          if (shot && lastPick === time) {
-            // Reopening the same moment keeps its original JPEG and retry key.
-            releaseCanvas(canvas)
-            reviewTake(shot.take)
-            setCameraView("review")
-            return
-          }
-          setLastPick(time)
+        onUse={({ canvas, time, landmarks }) => {
           report(
             "shot",
             {
@@ -1630,20 +1622,13 @@ export function RephotoCamera({
             archive: archiveRef.current,
             takenAt: new Date(pass.started + time * 1000),
           }
-          if (shot && lastPick !== null) {
-            // Editing a frame in this pass keeps the other take intact.
-            releaseCanvas(shot.canvas)
-            setShot(frame)
-            setCameraView("review")
-          } else {
-            addTake(frame)
-          }
+          addTake({ ...frame, videoLandmarks: landmarks })
+          setPass(null)
         }}
       />
     )
   if (cameraView === "review" && shot) {
     const selected = showPrevious && previous ? previous : shot
-    const choosingFrame = !!pass && selected === shot
     return (
       <RephotoReview
         name={name}
@@ -1659,21 +1644,14 @@ export function RephotoCamera({
           reviewTake((showPrevious ? shot : previous).take)
           setShowPrevious(!showPrevious)
         }}
-        retakeLabel={choosingFrame ? "Choose another frame" : "Retake"}
         onRetake={() => {
           report("retake")
-          if (choosingFrame) {
-            setCameraView("picker")
-          } else {
-            // The next new take will be compared with the current selection.
-            if (selected !== shot) {
-              setPrevious(shot)
-              setShot(selected)
-            }
-            setPass(null)
-            setStatus("starting")
-            setCameraView("camera")
+          if (selected !== shot) {
+            setPrevious(shot)
+            setShot(selected)
           }
+          setStatus("starting")
+          setCameraView("camera")
           setShowPrevious(false)
           capturing.current = false
           setCaptureBusy(false)

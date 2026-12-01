@@ -46,6 +46,7 @@ export type Shot = {
   // The camera recognized the scene before capture.
   locked: boolean
   archive: Archive | null
+  videoLandmarks?: boolean
   takenAt: Date
 }
 
@@ -56,7 +57,6 @@ interface Props {
   shot: Shot
   otherTake?: number
   onSwitch: () => void
-  retakeLabel?: string
   onRetake: () => void
 }
 
@@ -168,7 +168,6 @@ export function RephotoReview({
   shot,
   otherTake,
   onSwitch,
-  retakeLabel = "Retake",
   onRetake,
 }: Props) {
   const [restored] = useState(() => reviews.get(shot))
@@ -586,6 +585,10 @@ export function RephotoReview({
     sending === "refused"
   const sendable = phase === "unchecked"
   const status = saveNote || (failed ? NOT_SENT[sending] : note)
+  const videoHint =
+    shot.videoLandmarks === false &&
+    phase === "unchecked" &&
+    score?.value == null
 
   const box = stage.width
     ? (() => {
@@ -831,6 +834,9 @@ export function RephotoReview({
             role="status"
             className="pointer-events-none absolute inset-x-4 bottom-3 text-balance text-center text-base text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]"
           >
+            {videoHint && !saveNote && !failed
+              ? "Video alignment uncertain. Try another pass. "
+              : ""}
             {status}
           </p>
         )}
@@ -854,7 +860,7 @@ export function RephotoReview({
             disabled={busy}
             className="min-h-11 px-4 text-base text-white/85 disabled:opacity-40"
           >
-            {retakeLabel}
+            Retake
           </button>
         )}
         <div className="flex min-w-0 flex-1 flex-col items-end gap-2 landscape:flex-none landscape:items-stretch">
@@ -865,7 +871,7 @@ export function RephotoReview({
               onClick={() => leaveReview(onRetake)}
               className="inline-flex min-h-12 min-w-40 items-center justify-center rounded-md bg-white px-6 text-lg font-medium text-black"
             >
-              {retakeLabel}
+              Retake
             </button>
           ) : sending === "refused" ? null : (
             <button
