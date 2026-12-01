@@ -1,11 +1,32 @@
 import type { Gray } from "@/lib/rephoto/line-check"
 
-export function loadImage(src: string) {
+export function loadImage(
+  src: string,
+  signal?: AbortSignal,
+  timeoutMs?: number
+) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
+    signal?.throwIfAborted()
     const image = new Image()
     image.decoding = "async"
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error(`Could not load ${src}`))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const cleanup = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener("abort", fail)
+      image.onload = image.onerror = null
+    }
+    const fail = () => {
+      cleanup()
+      image.removeAttribute("src")
+      reject(new Error("Archive image unavailable"))
+    }
+    image.onload = () => {
+      cleanup()
+      resolve(image)
+    }
+    image.onerror = fail
+    signal?.addEventListener("abort", fail, { once: true })
+    if (timeoutMs !== undefined) timer = setTimeout(fail, timeoutMs)
     image.src = src
   })
 }

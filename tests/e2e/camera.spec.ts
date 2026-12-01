@@ -793,12 +793,40 @@ test.describe("simulated camera application and API boundaries", () => {
 
 // A still fixture cannot expose selecting the first, last or stale decoded
 // frame. Encode three distinct portions, then inspect the actual exported JPEG.
-test("a video pass suggests the matching middle and exports the photographer's chosen frame", async ({
+test("a video pass automatically reviews the matching frame and preserves both takes", async ({
   page,
 }) => {
   test.setTimeout(60_000)
-  await withoutServerMatcher(page)
+  await onPhoneMatcher(page)
+  // Give the simulated model a known answer for the archive image only.
+  // The encoded clip and exported JPEG are real. Other test journeys own
+  // server inference and its per-network quota.
+  await page.route("**/api/align", async (route) => {
+    const bytes = route.request().postDataBuffer()!
+    const pixels = bytes.length / 2
+    let error = 0
+    for (let i = 0; i < pixels; i++)
+      error += Math.abs(bytes[i] - bytes[pixels + i])
+    const matches =
+      error / pixels < 12
+        ? Array.from({ length: 100 }, (_, i) => {
+            const x = 0.15 + (i % 10) * 0.075,
+              y = 0.18 + Math.floor(i / 10) * 0.07
+            return [x, y, x, y]
+          })
+        : []
+    await route.fulfill({ json: { matches } })
+  })
   await page.addInitScript((src) => {
+    // Exercise a device without module workers: the sharp checkerboard wins
+    // detail ranking, so only the archive matcher can select the correct still.
+    Object.defineProperty(window, "Worker", {
+      value: class {
+        constructor() {
+          throw new Error("Module workers unavailable")
+        }
+      },
+    })
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
       value: async () => {
         const img = new Image()
@@ -808,13 +836,22 @@ test("a video pass suggests the matching middle and exports the photographer's c
         source.width = 800
         source.height = 600
         const ctx = source.getContext("2d")!
+        const pattern = document.createElement("canvas")
+        pattern.width = pattern.height = 12
+        const tile = pattern.getContext("2d")!
+        tile.fillStyle = "white"
+        tile.fillRect(0, 0, 12, 12)
+        tile.fillStyle = "black"
+        tile.fillRect(0, 0, 6, 6)
+        tile.fillRect(6, 6, 6, 6)
+        const distractor = ctx.createPattern(pattern, "repeat")!
         let scene = "red"
         const select = (event: Event) => {
           scene = (event as CustomEvent<string>).detail
         }
         window.addEventListener("change-scene", select)
         const draw = () => {
-          ctx.fillStyle = scene === "blue" ? "#1030e0" : "#e02020"
+          ctx.fillStyle = scene === "blue" ? distractor : "#e02020"
           ctx.fillRect(0, 0, 800, 600)
           if (scene === "archive") {
             const ratio = img.naturalHeight / img.naturalWidth
@@ -862,30 +899,29 @@ test("a video pass suggests the matching middle and exports the photographer's c
       )
       .toBeGreaterThan(0.85)
   }
+  await segment("blue")
+  await segment("red")
   await segment("red")
   await segment("archive")
   await segment("blue")
   await page.getByRole("button", { name: "Stop video pass" }).click()
-  const picker = page.getByTestId("video-pass-picker")
-  await expect(picker.getByRole("status").first()).toHaveText(
-    "Suggested by matching landmarks",
-    { timeout: 15_000 }
-  )
-  const slider = picker.getByRole("slider", { name: "Frame time" })
-  const middle = Number(await slider.inputValue())
-  expect(middle).toBeGreaterThan(0.5)
-  expect(middle).toBeLessThan(Number(await slider.getAttribute("max")) - 0.5)
-  await slider.press("End")
-  await picker.getByRole("button", { name: "Use frame" }).click()
   const downloading = page.waitForEvent("download")
   await page.getByTestId("rephoto-save").click()
   const file = await (await downloading).path()
   const sharp = (await import("sharp")).default
-  const pixel = await sharp(file!).resize(1, 1).removeAlpha().raw().toBuffer()
-  expect(pixel[2]).toBeGreaterThan(pixel[0] + 100)
-  await page.getByRole("button", { name: "Choose another frame" }).click()
-  await expect(picker).toBeVisible()
-  await picker.getByRole("button", { name: "Back to camera" }).click()
+  // Only the fourth of five segments contains the archive. Compare its actual
+  // exported pixels to that fixture, independently of selection telemetry.
+  const decode = (source: string) =>
+    sharp(source).resize(32, 24, { fit: "fill" }).removeAlpha().raw().toBuffer()
+  const actual = await decode(file!)
+  const reference = await decode(
+    path.join(process.cwd(), "public", archive("mission-house").b_imageUrl)
+  )
+  const difference =
+    actual.reduce((sum, value, i) => sum + Math.abs(value - reference[i]), 0) /
+    actual.length
+  expect(difference).toBeLessThan(20)
+  await page.getByRole("button", { name: "Retake", exact: true }).click()
   await expect(page.getByTestId("rephoto-shutter")).toBeEnabled()
   await page.getByRole("button", { name: "Review take 2" }).click()
   await page.getByRole("button", { name: "Take 1", exact: true }).click()
