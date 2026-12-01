@@ -61,8 +61,13 @@ test("place records describe their photographs and all camera routes have respon
       }
       const crop = { cx: width / 2, cy: height / 2, width, rotation: 0 }
       const atTarget = checkLines(guide, archive, archive, crop, false)
+      // These streets have changed. Riddell's remaining distant road edges are
+      // too close together to confirm the viewpoint; Rata is context only.
+      const responsive = !["riddell-road-waimarie-street", "sheep"].includes(
+        place.slug
+      )
       expect(corroborated(atTarget, guide, height / width), place.slug).toBe(
-        true
+        responsive
       )
       for (const axis of [0, 1] as const) {
         const distance = Math.round(width * 0.04)
@@ -84,14 +89,20 @@ test("place records describe their photographs and all camera routes have respon
           false
         )
         expect(corroborated(shifted, guide, height / width), place.slug).toBe(
-          true
+          responsive
         )
-        expect(
-          shifted.lines.some(
-            (line) => line.state === "off" && line.shift && line.shift[axis] > 0
-          ),
-          place.slug
-        ).toBe(true)
+        for (const line of shifted.lines) {
+          if (guide.features[line.index].archiveOnly)
+            expect(line.state).toBe("unknown")
+        }
+        if (responsive)
+          expect(
+            shifted.lines.some(
+              (line) =>
+                line.state === "off" && line.shift && line.shift[axis] > 0
+            ),
+            place.slug
+          ).toBe(true)
       }
       for (const { name, points } of guide!.features) {
         expect(

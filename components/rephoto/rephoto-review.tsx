@@ -109,9 +109,10 @@ function compareTakes(
   }
   const currentBetter = differences.some((gap) => gap < -LINE_ON)
   const otherBetter = differences.some((gap) => gap > LINE_ON)
+  const pair = guide.foreground + " and " + guide.background
   if (currentBetter === otherBetter)
-    return "Neither take fits both landmarks better. You can finish here."
-  return `Take ${currentBetter ? current : other} fits the two landmarks better.`
+    return `No clear gain across ${pair}. You can finish here.`
+  return `Take ${currentBetter ? current : other} fits ${pair} best overall.`
 }
 
 // Only held takes keep their review and exact outgoing JPEG alive. Revisiting
@@ -643,9 +644,9 @@ export function RephotoReview({
             shot.take.capture,
             otherTake.take.capture
           )) ||
-        "Both takes are available. You can finish here."
+        "You can finish here."
       : null
-  const status = saveNote || (failed ? NOT_SENT[sending] : twoTakeHint || note)
+  const status = saveNote || (failed ? NOT_SENT[sending] : note)
   const videoHint =
     shot.videoModelMatched !== undefined &&
     phase === "unchecked" &&
@@ -895,10 +896,13 @@ export function RephotoReview({
             role="status"
             className="pointer-events-none absolute inset-x-4 bottom-3 text-balance text-center text-base text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]"
           >
-            {videoHint && !twoTakeHint && !saveNote && !failed
+            {videoHint && !saveNote && !failed
               ? "Video alignment uncertain. "
               : ""}
             {status}
+            {twoTakeHint && !saveNote && !failed && (
+              <span className="block">{twoTakeHint}</span>
+            )}
           </p>
         )}
         {!busy && (

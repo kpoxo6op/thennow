@@ -243,8 +243,6 @@ export function checkLines(
   const reach = Math.max(4, Math.round(REACH * w))
   const lines: LineVerdict[] = guide.features.map((feature, index) => {
     const votes = !!feature.region
-    const contour = matchContour(feature.points, archive, live, crop)
-    if (contour) return { index, votes, distinctive: true, ...contour }
     const unknown = {
       index,
       state: "unknown" as const,
@@ -252,6 +250,9 @@ export function checkLines(
       support: 0,
       votes,
     }
+    if (feature.archiveOnly) return unknown
+    const contour = matchContour(feature.points, archive, live, crop)
+    if (contour) return { index, votes, distinctive: true, ...contour }
     // Offsets in thirds of the line, so one matching stretch can't hide the rest.
     const sections: number[][] = [[], [], []]
     const moves: [number, number][] = []

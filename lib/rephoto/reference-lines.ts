@@ -14,6 +14,8 @@ export type ReferenceLines = {
   features: {
     name: string
     points: [number, number][]
+    // Changed or obscured in later views. Draw the outline without measuring it.
+    archiveOnly?: true
     // Closest identifiable landmark to this corner of the subject.
     corner?: "upper-left" | "upper-right" | "lower-left" | "lower-right"
     region?: string
@@ -35,7 +37,7 @@ const guides: Record<string, PlaceGuide> = {
     foreground: "Near kerb from foreground around street corner",
     background: "Kerb returning up the side street",
     sightline: {
-      hint: "Fit the bend in the near kerb, then follow the side street to the left edge.",
+      hint: "Frame the turn into the side street on the left. The old kerb shows its direction.",
       points: [
         [0.18625, 0.69869],
         [0.005, 0.58515],
@@ -88,6 +90,7 @@ const guides: Record<string, PlaceGuide> = {
     features: [
       {
         name: "Uphill power pole above the street corner",
+        archiveOnly: true,
         points: [
           [0.195, 0.1441],
           [0.19875, 0.13755],
@@ -100,6 +103,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Near kerb from foreground around street corner",
+        archiveOnly: true,
         points: [
           [0.0025, 0.80349],
           [0.065, 0.77511],
@@ -114,6 +118,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Kerb returning up the side street",
+        archiveOnly: true,
         points: [
           [0.17125, 0.68341],
           [0.14125, 0.66812],
@@ -124,6 +129,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Distant ridgeline behind houses",
+        archiveOnly: true,
         points: [
           [0.015, 0.1533],
           [0.075, 0.1633],
@@ -134,6 +140,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Far gable and end wall",
+        archiveOnly: true,
         points: [
           [0.8525, 0.36],
           [0.885, 0.3033],
@@ -144,6 +151,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Front step at the outer gable",
+        archiveOnly: true,
         points: [
           [0.8625, 0.5233],
           [0.91, 0.5233],
@@ -1002,9 +1010,9 @@ const guides: Record<string, PlaceGuide> = {
     foreground: "Near curve at the footpath",
     background: "Distant rise of Riddell Road, left edge",
     sightline: {
-      hint: "Fit the near footpath bend and the road rising away on the left.",
+      hint: "Frame the distant road rise at left and the opening of the junction to its right.",
       points: [
-        [0.50601, 0.745],
+        [0.53405, 0.665],
         [0.21896, 0.51],
       ],
     },
@@ -1085,6 +1093,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Left footpath approaching the junction",
+        archiveOnly: true,
         points: [
           [0.01335, 0.625],
           [0.06142, 0.61167],
@@ -1095,6 +1104,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Shop-side return into Waimarie Street",
+        archiveOnly: true,
         points: [
           [0.39252, 0.59],
           [0.43925, 0.60833],
@@ -1106,6 +1116,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Near curve at the footpath",
+        archiveOnly: true,
         points: [
           [0.5247, 0.68167],
           [0.51402, 0.71],
@@ -1120,6 +1131,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Top corner of the shop parapet",
+        archiveOnly: true,
         points: [
           [0.5925, 0.4467],
           [0.6625, 0.42],
@@ -1463,12 +1475,12 @@ const guides: Record<string, PlaceGuide> = {
   },
   "northcote-post-office": {
     image: "/posts/0011-northcote-post-office/then-northcote-post-office.jpg",
-    foreground: "Tall left window and sill",
+    foreground: "Cornice across the front, left of pole",
     background: "Entrance porch gable",
     sightline: {
-      hint: "Fit the left window sill and the small porch peak on the right.",
+      hint: "Fit the left end of the front cornice and the small porch peak on the right.",
       points: [
-        [0.11875, 0.5499],
+        [0.1325, 0.35616],
         [0.65, 0.41292],
       ],
     },
@@ -1534,6 +1546,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Tall left window and sill",
+        archiveOnly: true,
         points: [
           [0.12, 0.43249],
           [0.11875, 0.5499],
@@ -1542,6 +1555,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Front window beside the pole",
+        archiveOnly: true,
         points: [
           [0.26875, 0.42466],
           [0.28875, 0.42466],
@@ -1558,6 +1572,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Side window group",
+        archiveOnly: true,
         points: [
           [0.53125, 0.44814],
           [0.53125, 0.55186],
@@ -1694,6 +1709,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Top of the old verandah",
+        archiveOnly: true,
         points: [
           [0.00625, 0.41983],
           [0.70125, 0.2827],
@@ -1911,6 +1927,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Gate at the right end of the verandah",
+        archiveOnly: true,
         points: [
           [0.74, 0.77],
           [0.8225, 0.77],
@@ -1924,12 +1941,12 @@ const guides: Record<string, PlaceGuide> = {
   },
   "apirana-avenue-shops": {
     image: "/posts/0021-apirana-avenue-shops/then-apirana-avenue-shops.jpg",
-    foreground: "Lamp shaft near the pavement end",
+    foreground: "Verandah soffit beside the entrance",
     background: "High sawtooth roof and upright",
     sightline: {
-      hint: "Fit the top of the blue lamp left of the high point of the sawtooth roof.",
+      hint: "Fit the underside of the verandah at far left and the high point of the sawtooth roof.",
       points: [
-        [0.25667, 0.165],
+        [0.01556, 0.50667],
         [0.48556, 0.34167],
       ],
     },
@@ -2029,6 +2046,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Upper window at the far end",
+        archiveOnly: true,
         points: [
           [0.81444, 0.48167],
           [0.84111, 0.48833],
@@ -2039,6 +2057,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Lamp shaft near the pavement end",
+        archiveOnly: true,
         points: [
           [0.25667, 0.165],
           [0.25, 0.465],
@@ -2046,6 +2065,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Curve at the end of the footpath",
+        archiveOnly: true,
         points: [
           [0.31444, 0.825],
           [0.30222, 0.87333],
@@ -2517,12 +2537,12 @@ const guides: Record<string, PlaceGuide> = {
   "tamaki-road-board-offices": {
     image:
       "/posts/0006-tamaki-road-board-offices/then-tamaki-road-board-offices.jpg",
-    foreground: "Entrance parapet and roof behind it",
+    foreground: "Right roof hip",
     background: "Right edge window frame",
     sightline: {
-      hint: "Fit the entrance parapet and leave the last brick window inside the right edge.",
+      hint: "Fit the sloping roof hip above the last window at the right edge.",
       points: [
-        [0.664, 0.252],
+        [0.899, 0.218],
         [0.982, 0.533],
       ],
     },
@@ -2702,6 +2722,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Base of right brick facade",
+        archiveOnly: true,
         points: [
           [0.718, 0.573],
           [0.849, 0.603],
@@ -2711,6 +2732,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Entrance parapet and roof behind it",
+        archiveOnly: true,
         points: [
           [0.609, 0.3036],
           [0.613, 0.266],
@@ -2724,6 +2746,7 @@ const guides: Record<string, PlaceGuide> = {
       },
       {
         name: "Base of the left wing and entry",
+        archiveOnly: true,
         points: [
           [0.549, 0.5634],
           [0.578, 0.5728],
