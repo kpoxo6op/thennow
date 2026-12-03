@@ -21,7 +21,6 @@ export const metadata = {
 }
 
 export default function GowerPointStudy() {
-  const archive = place.archive
   return (
     <Post
       post={{
@@ -31,15 +30,6 @@ export default function GowerPointStudy() {
         publishedAt: "2026-12-03",
         a_imageUrl: now,
         ba_imageUrl: preview,
-        description: [
-          "1959",
-          `Photographed about 1959. ${place.description}`,
-          `${archive.photographer}. ${archive.credit}. ${archive.rights}.`,
-          archive.sourceUrl.replace(/^https?:\/\//, ""),
-          "",
-          "2026",
-          caption,
-        ].join("\n"),
       }}
       nearby={[]}
     />
