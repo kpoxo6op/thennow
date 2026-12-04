@@ -13,7 +13,7 @@ type Section = {
   lines: string[]
 }
 
-const YEAR_LINE = /^\d{4}$/
+const YEAR_LINE = /^(?:\d{4}|\d{3}0s)$/
 // What a story without words yet says; never shown.
 export const PLACEHOLDER = "Coming soon..."
 

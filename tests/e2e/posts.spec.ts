@@ -126,10 +126,17 @@ test("place records describe their photographs and all camera routes have respon
         path.join(process.cwd(), "public", url)
       ).metadata()
       if (KNOWN_ODD.has(url)) continue
+      // A full-resolution modern original can have a different pixel count.
+      // Its declared dimensions must still fit the comparison to the nearest pixel.
+      const size =
+        url === place.a_imageUrl && place.modernSize ? place.modernSize : place
+      if (size !== place) {
+        expect(Math.round((size.w * place.h) / place.w), url).toBe(size.h)
+      }
       expect({ url, w: meta.width, h: meta.height }).toEqual({
         url,
-        w: place.w,
-        h: place.h,
+        w: size.w,
+        h: size.h,
       })
     }
   }
