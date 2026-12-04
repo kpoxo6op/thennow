@@ -30,6 +30,7 @@ type PostType = PostFields & {
   status: "complete"
   publishedAt: string
   a_imageUrl: string
+  modernSize?: { w: number; h: number }
   ba_imageUrl: string
 }
 
